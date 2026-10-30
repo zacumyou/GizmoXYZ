@@ -10,8 +10,14 @@ import rotateIcon from "./rotate.svg";
 import moveIcon from "./gizmo.svg";
 import referenceIcon from "./reference.svg";
 import groundIcon from "./ground.svg";
+import nextIcon from "./next.svg";
+import magnetIcon from "./magnet.svg";
 import {format,TextTranslator} from "./text";
 export interface GizmoProps {
+    nextAvailable?:boolean;
+    confirmNext?:boolean;
+    awaitingNext?:boolean;
+    snapStep?:number;
     translate?:TextTranslator;
     shortcuts?:string;
     referenceAvailable?:boolean;
@@ -32,6 +38,7 @@ export interface GizmoProps {
     lockOn?: boolean;
     pivotIndex?: number;
     rotating?: boolean;
+    translationOnly?: boolean;
     rings?: string;
     markers?: string;
     ticks?: string;
@@ -53,6 +60,7 @@ export function GizmoView(p: GizmoProps) {
     const shortcuts=(p.shortcuts??"T|R|G|Enter|Esc").split("|");
     const keyFor=(command:string)=>shortcuts[["space","rotate","ground","confirm","cancel"].indexOf(command)]??"";
     const t=p.translate??((source:string,...args:unknown[])=>format(source,args));
+    if(p.awaitingNext)return <div className={styles.overlay}><div className={styles.nextNotice}>{t("다음 오브젝트를 클릭하세요")}<button className={styles.nextCancel} onClick={()=>p.command("cancel")}>{t("취소")} · Esc</button></div></div>;
     if (!p.held)
         return null;
     const coordinates = p.projection.split(",").map(Number), visible = coordinates.length === 8 && coordinates.every(Number.isFinite);
@@ -61,10 +69,10 @@ export function GizmoView(p: GizmoProps) {
     const ticks=(p.ticks??"").split(",").map(Number);
     const markers = (p.markers ?? "").split(",").map(Number);
     const freeDragging=p.axis===3&&!p.rotating;
-    const left = visible ? Math.max(12 * scale, Math.min(window.innerWidth - ((p.anarchyAvailable ? 316 : 240)+(p.local&&p.referenceAvailable?36:0)) * scale, x / 100 * window.innerWidth + 28 * scale)) : 24 * scale;
-    const top = visible ? Math.max(56 * scale, Math.min(window.innerHeight - (p.rotating ? 122 : 68) * scale, y / 100 * window.innerHeight + 45 * scale)) : 100 * scale;
+    const left = visible ? x / 100 * window.innerWidth : 24 * scale;
+    const top = visible ? y / 100 * window.innerHeight : 220 * scale;
     const tooltip = p.renderTooltip ?? ((text, child) => <PreviewTooltip text={text}>{child}</PreviewTooltip>);
-    const button = (icon: string, label: string, tip: string, command: string, extra = "") => <div className={styles.slot}>{tooltip(tip, <button className={`${styles.button} ${extra}`} aria-label={label} aria-disabled={command === "confirm" && !p.canPlace} onClick={() => { if (command !== "confirm" || p.canPlace)
+    const button = (icon: string, label: string, tip: string, command: string, extra = "") => <div className={styles.slot} data-arc-size={command === "anarchy" || command === "lock" ? "small" : "normal"}>{tooltip(tip, <button className={`${styles.button} ${extra}`} aria-label={label} aria-disabled={command === "confirm" && !p.canPlace} onClick={() => { if (command !== "confirm" || p.canPlace)
             p.command(command); }}><img className={styles.icon} src={icon} alt=""/>{keyFor(command)&&<span className={styles.keycap} aria-hidden="true">{keyFor(command)}</span>}</button>)}</div>;
     return <div className={styles.overlay}>
     {!freeDragging&&(p.referenceOutline??"").split(";").filter(Boolean).map((line,i)=>{const [ax,ay,bx,by]=line.split(",").map(Number);const dx=(bx-ax)*window.innerWidth,dy=(by-ay)*window.innerHeight;return <div key={`reference-${i}`} className={styles.referenceLine} style={{left:`${ax*100}%`,top:`${ay*100}%`,width:`${Math.hypot(dx,dy)}px`,transform:`rotate(${Math.atan2(dy,dx)*180/Math.PI}deg)`}}/>;})}
@@ -101,19 +109,45 @@ export function GizmoView(p: GizmoProps) {
       {!p.rotating&&!p.pickingReference&&!freeDragging&&<div className={styles.centerHit} role="button" aria-label={t("중심점 드래그 · 자유 이동")} onMouseDown={e=>{if(e.button===0){e.preventDefault();e.stopPropagation();p.command("drag:3");}}}/>}
     </div>}
     {p.pickingReference&&<div className={styles.referencePicker} role="button" aria-label={t("그룹 안의 기준 프롭 클릭")} onMouseDown={e=>{e.preventDefault();e.stopPropagation();if(e.button===0)p.command(`reference:${e.clientX/window.innerWidth},${e.clientY/window.innerHeight}`);}}/>}
-    {!freeDragging&&<div className={styles.actions} style={{ left: `${left}px`, top: `${top}px` }} onMouseDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key === "Enter")
+    {!freeDragging&&<ArcActions x={left} y={top} scale={scale} onMouseDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key === "Enter")
         e.preventDefault(); }}>
       {button(p.local ? localIcon : globalIcon, t("좌표계 전환"), p.local ? t("Local · 오브젝트 기준 / 클릭 또는 T로 Global") : t("Global · 월드 기준 / 클릭 또는 T로 Local"), "space", p.local ? styles.selected : "")}
       {p.local&&p.referenceAvailable&&button(referenceIcon,t("기준 오브젝트 선택"),p.pickingReference?t("그룹 안의 기준 프롭 클릭"):t("기준 오브젝트 · {0} / 클릭하여 변경",p.referenceName||t("월드 기준")),"reference",`${styles.small} ${p.pickingReference?styles.selected:""}`)}
-      <div className={styles.modeSlot}>
-        {button(p.rotating ? moveIcon : rotateIcon, p.rotating ? t("위치 조절 전환") : t("회전 전환"), p.rotating ? t("위치 조절 전환 · R / 회전 중 Shift: 15°") : t("회전 전환 · R"), "rotate")}
-        {p.rotating && <div className={styles.pivots} role="group" aria-label={t("회전 기준점")}>{[0, 1, 2].map(row => <div className={styles.pivotRow} key={row}>{[0, 1, 2].map(col => { const i = row * 3 + col, label = [t("왼쪽 위"), t("위 중앙"), t("오른쪽 위"), t("왼쪽 중앙"), t("원점"), t("오른쪽 중앙"), t("왼쪽 아래"), t("아래 중앙"), t("오른쪽 아래")][i]; return <div className={styles.pivotSlot} key={i}>{tooltip(t("회전 기준점 · {0}", label), <button className={`${styles.pivotButton} ${(p.pivotIndex ?? 4) === i ? styles.pivotSelected : ""}`} aria-label={t("기준점 {0}", label)} aria-pressed={(p.pivotIndex ?? 4) === i} onClick={() => p.command(`pivot:${i}`)}><span /></button>)}</div>; })}</div>)}</div>}
-      </div>
+      {!p.translationOnly&&<div className={styles.modeSlot}>
+        {!p.translationOnly&&button(p.rotating ? moveIcon : rotateIcon, p.rotating ? t("위치 조절 전환") : t("회전 전환"), p.rotating ? t("위치 조절 전환 · R / 회전 중 Shift: 15°") : t("회전 전환 · R"), "rotate")}
+        {p.rotating && <div className={styles.pivots} role="group" aria-label={t("회전 기준점")}>{[0, 1, 2].map(row => <div className={styles.pivotRow} key={row}>{[0, 1, 2].map(col => { const i = row * 3 + col, label = [t("왼쪽 위"), t("위 중앙"), t("오른쪽 위"), t("왼쪽 중앙"), t("중심"), t("오른쪽 중앙"), t("왼쪽 아래"), t("아래 중앙"), t("오른쪽 아래")][i]; return <div className={styles.pivotSlot} key={i}>{tooltip(t("회전 기준점 · {0}", label), <button className={`${styles.pivotButton} ${(p.pivotIndex ?? 4) === i ? styles.pivotSelected : ""}`} aria-label={t("기준점 {0}", label)} aria-pressed={(p.pivotIndex ?? 4) === i} onClick={() => p.command(`pivot:${i}`)}><span /></button>)}</div>; })}</div>)}</div>}
+      </div>}
       {button(groundIcon,t("지면에 붙이기"),t("축 중심을 바로 아래 지면 높이에 맞추기 · G"),"ground")}
-      {button(placeIcon, p.editing ? t("수정 확정") : t("생성 후 계속 배치"), p.editing ? (p.canPlace ? t("수정 확정 후 계속 편집 · Enter") : t("수정 확정 · Enter / {0}", p.status)) : p.canPlace ? t("생성 후 계속 배치 · Enter") : t("생성 · Enter / {0}", p.status), "confirm", p.canPlace ? "" : styles.unavailable)}
+      {!p.rotating&&<div className={styles.slot} data-arc-size="wide">{tooltip(t("축 이동 간격 · 클릭하여 변경"),<button className={`${styles.button} ${styles.snapButton} ${(p.snapStep??0)>0?styles.selected:""}`} aria-label={t("축 이동 간격 · 클릭하여 변경")} aria-pressed={(p.snapStep??0)>0} onClick={()=>p.command("snap")}><img className={styles.snapIcon} src={magnetIcon} alt=""/><span>{(p.snapStep??0)>0?`${p.snapStep}m`:t("꺼짐")}</span></button>)}</div>}
+      <div className={styles.confirmSlot}>
+      {button(p.nextAvailable&&p.confirmNext?nextIcon:placeIcon, p.editing ? t("수정 확정") : t("생성 후 계속 배치"), p.nextAvailable&&p.confirmNext?t("확정하고 다른 오브젝트 선택"):p.editing ? (p.canPlace ? t("수정 확정 후 계속 편집 · Enter") : t("수정 확정 · Enter / {0}", p.status)) : p.canPlace ? t("생성 후 계속 배치 · Enter") : t("생성 · Enter / {0}", p.status), "confirm", p.canPlace ? "" : styles.unavailable)}
+      {p.nextAvailable&&tooltip(t("확정 후 동작 전환"),<button className={styles.confirmMode} aria-label={t("확정 후 동작 전환")} aria-pressed={!!p.confirmNext} onClick={()=>p.command("confirmMode")}><svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="#ededed" strokeWidth="1.5"><path d="m3 4 3 3 3-3"/></svg></button>)}
+      </div>
       {button(closeIcon, t("고정 해제"), p.editing ? t("미확정 이동 취소 · Esc") : t("고정 해제 · Esc"), "cancel")}
-      {p.anarchyAvailable && button(anarchyIcon, "Anarchy", `Anarchy · ${p.anarchyOn ? t("켜짐") : t("꺼짐")} / ${p.editing ? t("오브젝트 보호") : t("배치 설정")}`, "anarchy", `${styles.small} ${p.anarchyOn ? styles.selected : ""}`)}
-      {p.anarchyAvailable && button(lockIcon, "Transform Lock", `Transform Lock · ${p.lockOn ? t("켜짐") : t("꺼짐")}`, "lock", `${styles.small} ${p.lockOn ? styles.selected : ""}`)}
-    </div>}
+      {p.anarchyAvailable && button(anarchyIcon, "Anarchy", `Anarchy · ${p.anarchyOn ? t("켜짐") : t("꺼짐")} / ${p.editing ? t("오브젝트 보호") : t("배치 설정")}`, "anarchy", `${styles.small} ${styles.utilitySmall} ${p.anarchyOn ? styles.selected : ""}`)}
+      {p.anarchyAvailable && button(lockIcon, "Transform Lock", `Transform Lock · ${p.lockOn ? t("켜짐") : t("꺼짐")}`, "lock", `${styles.small} ${styles.utilitySmall} ${p.lockOn ? styles.selected : ""}`)}
+    </ArcActions>}
   </div>;
+}
+
+
+// Position only visible controls, keeping the arc centered above-right of the pivot.
+function ArcActions({children,x,y,scale,...events}: React.PropsWithChildren<{x:number;y:number;scale:number;onMouseDown:React.MouseEventHandler<HTMLDivElement>;onKeyDown:React.KeyboardEventHandler<HTMLDivElement>}>) {
+    const items=React.Children.toArray(children) as React.ReactElement[];
+    const angles=[0];
+    for(let i=1;i<items.length;i++) {
+        const previous=items[i-1].props["data-arc-size"],current=items[i].props["data-arc-size"];
+        angles.push(angles[i-1]+(current==="small"?(previous==="small"?8:10):current==="wide"||previous==="wide"?18:15));
+    }
+    const start=45-angles[angles.length-1]/2;
+    const positions=angles.map(angle=>{const a=(start+angle)*Math.PI/180;return {x:Math.sin(a)*195,y:-Math.cos(a)*195};});
+    const minX=Math.min(...positions.map(p=>p.x))-42,maxX=Math.max(...positions.map(p=>p.x))+42;
+    const minY=Math.min(...positions.map(p=>p.y))-32,maxY=Math.max(...positions.map(p=>p.y))+76;
+    const left=Math.max((12-minX)*scale,Math.min(window.innerWidth-(12+maxX)*scale,x));
+    const top=Math.max((12-minY)*scale,Math.min(window.innerHeight-(12+maxY)*scale,y));
+    const points=Array.from({length:100},(_,i)=>{const a=(start+angles[angles.length-1]*i/99)*Math.PI/180;return `${220+Math.sin(a)*195},${220-Math.cos(a)*195}`;}).join(" ");
+    return <div className={styles.actions} style={{left:`${left}px`,top:`${top}px`}} {...events}>
+      <svg className={styles.actionArc} viewBox="0 0 440 440"><polyline points={points} fill="none" stroke="#bed5df" strokeOpacity=".12" strokeWidth="50" strokeLinecap="round"/></svg>
+      {items.map((item,i)=><div key={item.key??i} className={styles.arcItem} style={{left:`${positions[i].x}rem`,top:`${positions[i].y}rem`}}>{item}</div>)}
+    </div>;
 }

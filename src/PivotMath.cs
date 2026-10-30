@@ -1,7 +1,8 @@
 using Unity.Mathematics;
 namespace GizmoXYZ {
 internal static class PivotMath {
-    internal static float3 RotationPoint(float3 min,float3 max,int index)=>index==4?new float3(0):Point(min,max,index);
+    internal static float3 Center(float3 min,float3 max)=>(min+max)*.5f;
+    internal static float3 RotationPoint(float3 min,float3 max,int index)=>index==4?Center(min,max):Point(min,max,index);
     internal static float3 Ground(float3 position,float3 pivot,float height)=>position+new float3(0,height-pivot.y,0);
     internal static quaternion ObjectFrame(quaternion groupDelta,quaternion reference)=>math.mul(groupDelta,reference);
     internal static float3 Point(float3 min,float3 max,int index)=>new float3(

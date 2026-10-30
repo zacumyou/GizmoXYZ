@@ -74,7 +74,13 @@ internal static readonly Dictionary<string,string> English=new Dictionary<string
 ["GizmoXYZ.FreeDrag.Center"]="Drag center · free move",
 ["GizmoXYZ.Ground.Label"]="Snap to ground",
 ["GizmoXYZ.Ground.Tooltip"]="Align the gizmo center with terrain directly below · G",
-["GizmoXYZ.Pivot.Origin"]="Origin"
+["GizmoXYZ.Pivot.Origin"]="Origin",
+["GizmoXYZ.Workflow.NextPrompt"]="Click the next object",
+["GizmoXYZ.Workflow.CancelNext"]="Cancel",
+["GizmoXYZ.Workflow.SnapTip"]="Axis movement step · Click to change",
+["GizmoXYZ.Workflow.SnapFree"]="Free",
+["GizmoXYZ.Workflow.NextTip"]="Confirm and select another object",
+["GizmoXYZ.Workflow.ConfirmMode"]="Switch what happens after confirming"
 };
 internal static readonly Dictionary<string,string> Korean=new Dictionary<string,string> {
 ["GizmoXYZ.Text.193199B951"]="프리뷰 생성 대기",
@@ -148,7 +154,13 @@ internal static readonly Dictionary<string,string> Korean=new Dictionary<string,
 ["GizmoXYZ.FreeDrag.Center"]="중심점 드래그 · 자유 이동",
 ["GizmoXYZ.Ground.Label"]="지면에 붙이기",
 ["GizmoXYZ.Ground.Tooltip"]="축 중심을 바로 아래 지면 높이에 맞추기 · G",
-["GizmoXYZ.Pivot.Origin"]="원점"
+["GizmoXYZ.Pivot.Origin"]="원점",
+["GizmoXYZ.Workflow.NextPrompt"]="다음 오브젝트를 클릭하세요",
+["GizmoXYZ.Workflow.CancelNext"]="취소",
+["GizmoXYZ.Workflow.SnapTip"]="축 이동 간격 · 클릭하여 변경",
+["GizmoXYZ.Workflow.SnapFree"]="자유",
+["GizmoXYZ.Workflow.NextTip"]="확정하고 다른 오브젝트 선택",
+["GizmoXYZ.Workflow.ConfirmMode"]="확정 후 동작 전환"
 };
 internal static IEnumerable<KeyValuePair<string,string>> Entries(bool ko)=>ko?Korean:English;
 }

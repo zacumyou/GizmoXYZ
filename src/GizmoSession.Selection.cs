@@ -24,7 +24,7 @@ public partial class GizmoSession {
             verifyFrames++;
             var result=tool.Duplicate?pending:Edited;
             if(verifyFrames>=2&&tool.Exact(result)&&!EntityManager.HasComponent<Temp>(result)){
-                if(tool.Duplicate){tool.ApplyAppearance(result);AnarchyInterop.ApplyPlacementLock(World,new[]{result});}
+                if(tool.Duplicate){tool.ApplyAppearance(result);AnarchyInterop.ApplyPlacementProtection(World,new[]{result});}
                 else{editBaseline=EntityManager.GetComponentData<Transform>(result);AnarchyInterop.UpdateLock(EntityManager,result,editBaseline);}
                 Placed++;PlayPlacementSound();applying=false;pending=Entity.Null;confirm=false;dirty=true;nextBuild=0;
                 Diagnostics.Event("selection.verified",$"entity={result} duplicate={tool.Duplicate} count={Placed}");
@@ -45,7 +45,7 @@ public partial class GizmoSession {
         if(!confirm)return;confirm=false;
         if(!CanPlace){Diagnostics.Event("selection.rejected",validation);return;}
         EndDrag("native selection commit");pending=root;verifyFrames=0;applying=true;CanPlace=false;
-        if(!tool.Duplicate)AnarchyInterop.UpdateLock(EntityManager,Edited,new Transform(Position,Rotation));
+        if(!tool.Duplicate)AnarchyInterop.EnsureLock(World,Edited,new Transform(Position,Rotation));
         tool.Commit();
         Diagnostics.Event("selection.commit",$"root={root} duplicate={tool.Duplicate} position={Position}");
     }

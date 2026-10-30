@@ -12,7 +12,7 @@ public partial class GizmoSession {
     internal string ReferenceName=>ReferenceAvailable?(string)CopyGet(copyTool,"GizmoReferenceName"):"";
     private quaternion ObjectFrame=>CopyGroup?PivotMath.ObjectFrame(Rotation,referenceRotation):Rotation;
     private void ReadReference(){
-        referenceRotation=ReferenceAvailable?(quaternion)CopyGet(copyTool,"GizmoReferenceRotation"):quaternion.identity;
+        referenceRotation=ReferenceAvailable?(quaternion)CopyGet(copyTool,"GizmoReferenceRotation"):CopyGroup&&CopyGet(copyTool,"GizmoLocalRotation") is quaternion frame?frame:quaternion.identity;
         if(ReferenceAvailable){pivotMin=(float3)CopyGet(copyTool,"GizmoReferenceBoundsMin");pivotMax=(float3)CopyGet(copyTool,"GizmoReferenceBoundsMax");}
     }
     private bool ReferenceCommand(string command){
@@ -43,3 +43,4 @@ public partial class GizmoSession {
     }
 }
 }
+

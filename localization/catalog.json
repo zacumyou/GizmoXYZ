@@ -286,5 +286,29 @@
   "GizmoXYZ.Pivot.Origin": {
     "ko": "원점",
     "en": "Origin"
+  },
+  "GizmoXYZ.Workflow.NextPrompt": {
+    "en": "Click the next object",
+    "ko": "다음 오브젝트를 클릭하세요"
+  },
+  "GizmoXYZ.Workflow.CancelNext": {
+    "en": "Cancel",
+    "ko": "취소"
+  },
+  "GizmoXYZ.Workflow.SnapTip": {
+    "en": "Axis movement step · Click to change",
+    "ko": "축 이동 간격 · 클릭하여 변경"
+  },
+  "GizmoXYZ.Workflow.SnapFree": {
+    "en": "Free",
+    "ko": "자유"
+  },
+  "GizmoXYZ.Workflow.NextTip": {
+    "en": "Confirm and select another object",
+    "ko": "확정하고 다른 오브젝트 선택"
+  },
+  "GizmoXYZ.Workflow.ConfirmMode": {
+    "en": "Switch what happens after confirming",
+    "ko": "확정 후 동작 전환"
   }
 }

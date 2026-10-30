@@ -11,7 +11,7 @@ namespace GizmoXYZ {
 public partial class GizmoUI : Game.UI.UISystemBase {
     private GizmoSession session;
     private ProxyAction confirm,cancel,rotate,edit,editPanel,duplicate,space,ground;
-    private ValueBinding<bool> held,local,canPlace,editing,rotating,editable,anarchyAvailable,anarchyOn,lockOn;
+    private ValueBinding<bool> translationOnly,held,local,canPlace,editing,rotating,editable,anarchyAvailable,anarchyOn,lockOn;
     private ValueBinding<int> axis,placed,pivotIndex;
     private ValueBinding<string> shortcuts;
     private float nextShortcutRefresh;
@@ -20,9 +20,15 @@ public partial class GizmoUI : Game.UI.UISystemBase {
     private int lastObservedClick=-1;
     private ValueBinding<bool> referenceAvailable,pickingReference;
     private ValueBinding<string> referenceName,referenceOutline;
+    private ValueBinding<bool> nextAvailable,awaitingNext,confirmNext;
+    private ValueBinding<float> snapStep;
     public override GameMode gameMode => GameMode.Game | GameMode.Editor;
     protected override void OnCreate() {
         base.OnCreate(); session=World.GetOrCreateSystemManaged<GizmoSession>();
+        AddBinding(nextAvailable=new ValueBinding<bool>("GizmoXYZ","nextAvailable",false));
+        AddBinding(confirmNext=new ValueBinding<bool>("GizmoXYZ","confirmNext",false));
+        AddBinding(awaitingNext=new ValueBinding<bool>("GizmoXYZ","awaitingNext",false));
+        AddBinding(snapStep=new ValueBinding<float>("GizmoXYZ","snapStep",0));
         AddBinding(referenceAvailable=new ValueBinding<bool>("GizmoXYZ","referenceAvailable",false));
         AddBinding(pickingReference=new ValueBinding<bool>("GizmoXYZ","pickingReference",false));
         AddBinding(referenceName=new ValueBinding<string>("GizmoXYZ","referenceName",""));
@@ -44,6 +50,7 @@ public partial class GizmoUI : Game.UI.UISystemBase {
         AddBinding(anarchyAvailable=new ValueBinding<bool>("GizmoXYZ","anarchyAvailable",false));
         AddBinding(anarchyOn=new ValueBinding<bool>("GizmoXYZ","anarchyOn",false));
         AddBinding(lockOn=new ValueBinding<bool>("GizmoXYZ","lockOn",false));
+        AddBinding(translationOnly=new ValueBinding<bool>("GizmoXYZ","translationOnly",false));
         AddBinding(held=new ValueBinding<bool>("GizmoXYZ","held",false));
         AddBinding(local=new ValueBinding<bool>("GizmoXYZ","local",false));
         AddBinding(canPlace=new ValueBinding<bool>("GizmoXYZ","canPlace",false));
@@ -67,29 +74,39 @@ public partial class GizmoUI : Game.UI.UISystemBase {
             var input=InputManager.instance;
             Diagnostics.Event("input.shiftClick.observed",$"frame={lastObservedClick} tool={toolName} held={session.Held} focused={Application.isFocused} field={input.hasInputFieldFocus} overlay={input.overlayActive} world={input.controlOverWorld}");
         }
+        Mod.ObserveMoveIt(activeTool);
         session.TickCopy();
-        duplicate.shouldBeEnabled=Mod.Ready&&!session.Held&&Application.isFocused&&!InputManager.instance.hasInputFieldFocus&&!InputManager.instance.overlayActive&&(GizmoSession.CopyCompatible(activeTool)||session.CanDuplicate(World.GetOrCreateSystemManaged<ToolSystem>().selected));
-        if(duplicate.shouldBeEnabled&&duplicate.WasPressedThisFrame())session.Command("duplicate");
+        session.TickNextSelection();
+        nextAvailable.Update(session.NextAvailable);confirmNext.Update(session.ConfirmNext);awaitingNext.Update(session.AwaitingNext);snapStep.Update((float)session.SnapStep);
+        // Raw registered chords also work when another mod claims an overlapping action.
+        if(!session.Held&&MoveItInterop.Active(activeTool)&&Application.isFocused&&!InputManager.instance.hasInputFieldFocus&&!InputManager.instance.overlayActive){
+            if(EditorInput.Pressed("Duplicate"))session.Command("duplicate");
+            else if(EditorInput.Pressed("EditPanel")||EditorInput.Pressed("Edit"))session.Command("edit");
+        }
+        bool editor=World.GetOrCreateSystemManaged<ToolSystem>().actionMode.IsEditor();
+        if(editor)EditorInput.Poll(World);
+        duplicate.shouldBeEnabled=Mod.Ready&&!session.Held&&Application.isFocused&&!InputManager.instance.hasInputFieldFocus&&!InputManager.instance.overlayActive&&(MoveItInterop.Available(activeTool)||GizmoSession.CopyCompatible(activeTool)||session.CanDuplicate(World.GetOrCreateSystemManaged<ToolSystem>().selected));
+        if(!editor&&duplicate.shouldBeEnabled&&duplicate.WasPressedThisFrame())session.Command("duplicate");
         if (session.Held && !session.Matches(session.Target)) session.Release("tool switched");
         bool enabled=Mod.Ready && session.Held && Application.isFocused && !InputManager.instance.hasInputFieldFocus && !InputManager.instance.overlayActive;
-        confirm.shouldBeEnabled=enabled; cancel.shouldBeEnabled=enabled;rotate.shouldBeEnabled=enabled;space.shouldBeEnabled=enabled;ground.shouldBeEnabled=enabled&&!session.PickingReference;
-        edit.shouldBeEnabled=Mod.Ready&&!session.Held&&Application.isFocused&&!InputManager.instance.hasInputFieldFocus&&!InputManager.instance.overlayActive&&session.CanEdit(World.GetOrCreateSystemManaged<ToolSystem>().selected);
+        confirm.shouldBeEnabled=enabled; cancel.shouldBeEnabled=enabled;rotate.shouldBeEnabled=enabled&&!session.TranslationOnly;space.shouldBeEnabled=enabled;ground.shouldBeEnabled=enabled&&!session.PickingReference;
+        edit.shouldBeEnabled=Mod.Ready&&!session.Held&&Application.isFocused&&!InputManager.instance.hasInputFieldFocus&&!InputManager.instance.overlayActive&&(GizmoSession.ExternalEditAvailable(activeTool)||MoveItInterop.Available(activeTool)||session.CanEdit(World.GetOrCreateSystemManaged<ToolSystem>().selected));
         editPanel.shouldBeEnabled=edit.shouldBeEnabled;
-        if(edit.shouldBeEnabled&&(edit.WasPressedThisFrame()||editPanel.WasPressedThisFrame()))session.Command("edit");
-        if(enabled&&space.WasPressedThisFrame())session.Command("space");
-        if(ground.shouldBeEnabled&&ground.WasPressedThisFrame())session.Command("ground");
-        if(enabled&&rotate.WasPressedThisFrame())session.Command("rotate");
+        if(!editor&&edit.shouldBeEnabled&&(edit.WasPressedThisFrame()||editPanel.WasPressedThisFrame()))session.Command("edit");
+        if(!editor&&enabled&&space.WasPressedThisFrame())session.Command("space");
+        if(!editor&&ground.shouldBeEnabled&&ground.WasPressedThisFrame())session.Command("ground");
+        if(!editor&&enabled&&rotate.WasPressedThisFrame())session.Command("rotate");
         pivotIndex.Update(session.PivotIndex);rotating.Update(session.RotateMode);rings.Update(session.Rings());markers.Update(session.RingMarkers());ticks.Update(session.RotationTicks());
-        if (enabled && cancel.WasPressedThisFrame()) session.Command("cancel");
-        else if (enabled && confirm.WasPressedThisFrame()) session.Command("confirm");
+        if (!editor && enabled && cancel.WasPressedThisFrame()) session.Command("cancel");
+        else if (!editor && enabled && confirm.WasPressedThisFrame()) session.Command("confirm");
                 var selected=World.GetOrCreateSystemManaged<ToolSystem>().selected;
         var rejection=session.EditRejection(selected);
         editing.Update(session.Editing); editable.Update(rejection=="");editReason.Update(rejection);
         var selectionState=selected+" | "+rejection;
         if(selectionState!=lastSelection){lastSelection=selectionState;Diagnostics.Event("selection.eligibility",selectionState);}
-        anarchyAvailable.Update(AnarchyInterop.Active(World)); anarchyOn.Update(AnarchyInterop.Has(EntityManager,session.Edited,false)); lockOn.Update(AnarchyInterop.Has(EntityManager,session.Edited,true));
+        anarchyAvailable.Update(!session.TranslationOnly&&!session.MoveItGroup&&!session.EditorSubObject&&AnarchyInterop.Active(World)); anarchyOn.Update(AnarchyInterop.Has(EntityManager,session.Edited,false)); lockOn.Update(AnarchyInterop.Has(EntityManager,session.Edited,true));
         if(session.Held&&UnityEngine.Time.unscaledTime>=nextShortcutRefresh){shortcuts.Update(string.Join("|",new[]{Shortcut(space),Shortcut(rotate),Shortcut(ground),Shortcut(confirm),Shortcut(cancel)}));nextShortcutRefresh=UnityEngine.Time.unscaledTime+.25f;}
-        held.Update(session.Held); local.Update(session.Local); canPlace.Update(session.ConfirmReady);
+        translationOnly.Update(session.TranslationOnly);held.Update(session.Held); local.Update(session.Local); canPlace.Update(session.ConfirmReady);
         referenceAvailable.Update(session.ReferenceAvailable);pickingReference.Update(session.PickingReference);referenceName.Update(session.ReferenceName);referenceOutline.Update(session.ReferenceOutline());
         axis.Update(session.Axis); placed.Update(session.Placed); projection.Update(session.Projection()); status.Update(session.Status);
     }
@@ -109,4 +126,7 @@ public partial class GizmoUI : Game.UI.UISystemBase {
     }
 }
 }
+
+
+
 

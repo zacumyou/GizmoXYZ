@@ -4,7 +4,8 @@ public partial class GizmoSession {
     private void SnapToGround(){
         if(PickingReference||applying)return;
         EndDrag("ground snap");
-        var pivot=(float3)Pivot;
+        // Centered handles must not sink half the object into the terrain.
+        var pivot=RotateMode&&PivotIndex!=4?(float3)Pivot:Position;
         var terrain=World.GetOrCreateSystemManaged<Game.Simulation.TerrainSystem>().GetHeightData();
         var height=Game.Simulation.TerrainUtils.SampleHeight(ref terrain,pivot);
         var next=PivotMath.Ground(Position,pivot,height);

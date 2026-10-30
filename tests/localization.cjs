@@ -2,6 +2,17 @@ const fs=require('fs'),path=require('path'),Module=require('module'),assert=requ
 const root=path.resolve(__dirname,'..'),name=path.basename(root),ui=path.join(root,'ui'),React=require(path.join(ui,'node_modules/react')),render=require(path.join(ui,'node_modules/react-dom/server')).renderToStaticMarkup,ts=require(path.join(ui,'node_modules/typescript'));
 const en=require(path.join(root,'lang/en-US.json')),ko=require(path.join(root,'lang/ko-KR.json')),catalog=require(path.join(root,'localization/catalog.json'));
 let checks=0;const check=(value,msg)=>{assert.ok(value,msg);checks++;};
+const locales=require(path.join(root,'localization/locales.json'));
+const dictionaries=Object.fromEntries(locales.map(locale=>[locale,JSON.parse(fs.readFileSync(path.join(root,'lang',locale+'.json'),'utf8'))]));
+const placeholders=value=>JSON.stringify([...value.matchAll(/\{\d+\}/g)].map(m=>m[0]).sort());
+for(const [locale,data] of Object.entries(dictionaries)){
+ check(JSON.stringify(Object.keys(data).sort())===JSON.stringify(Object.keys(en).sort()),locale+' exact key parity');
+ for(const [key,value] of Object.entries(data)){
+  check(typeof value==='string'&&value.trim().length>0,locale+' nonempty '+key);
+  check(placeholders(value)===placeholders(en[key]),locale+' placeholders '+key);
+  check(!value.includes('\uFFFD'),locale+' valid Unicode '+key);
+ }
+}
 for(const id of Object.keys(en)){check(id in ko,'Korean key parity');check(JSON.stringify([...en[id].matchAll(/\{\d+\}/g)].map(m=>m[0]).sort())===JSON.stringify([...ko[id].matchAll(/\{\d+\}/g)].map(m=>m[0]).sort()),'placeholder parity '+id);check(!/[가-힣]/.test(en[id]),'English fallback '+id);}
 // Exported settings can be translated without running I18N's developer exporter.
 const settingsSource=fs.readFileSync(path.join(root,'src/Settings.cs'),'utf8');
@@ -28,20 +39,21 @@ global.window={React,innerWidth:1280,innerHeight:800,'cs2/l10n':{useLocalization
 (async()=>{
  const mod=await import(pathToFileURL(path.join(root,'local',name,name+'.mjs')).href);const hooks={};mod.default({append:(key,c)=>hooks[key]=c,extend:()=>{}});
  const out=path.join(root,'tests/localization-browser');fs.mkdirSync(out,{recursive:true});
- for(const locale of ['en-US','ko-KR','override']){
-  dictionary=locale==='en-US'?en:locale==='ko-KR'?ko:Object.fromEntries(Object.keys(en).map(key=>[key,'Translated '+en[key]]));
+ for(const locale of [...locales,'override']){
+  dictionary=locale==='override'?Object.fromEntries(Object.keys(en).map(key=>[key,'Translated '+en[key]])):dictionaries[locale];
   values.status='\x1e'+id+'|'+encodeURIComponent(en[id])+'|12\x1f';
   for(const mode of name==='CopyIt'?['selection','compact','copy','polygon']:['move','rotate']){
    values.compact=mode==='compact';values.copying=mode==='copy';values.selectionMode=mode==='polygon'?2:1;values.rotating=mode==='rotate';values.polygonCount=3;values.anarchyAvailable=true;
    const html=render(h(hooks.Game));
    check(!html.includes('\x1e')&&!html.includes('\x1f'),'no transport tokens rendered');
-   if(locale!=='ko-KR')check(!/[가-힣]/.test(html),'no untranslated Korean in '+name+' '+mode+' '+locale);
+   if(locale!=='ko-KR')check(!/[가-힣]/.test(html),'no untranslated Korean in '+name+' '+mode+' '+locale+' '+(html.match(/[가-힣][^<>]*/g)||[]).join(', '));
    if(locale==='override')check(html.includes('Translated '),'lookup overrides visible');
+   if(locale!=='override')check(html.includes(dictionary['GizmoXYZ.Text.A8D2647353']),'localized coordinate button rendered '+locale);
    const css=fs.readFileSync(path.join(root,'local',name,name+'.css'),'utf8');
    const assetHtml=html.replaceAll('coui://ui-mods/','/mods/'+name+'/');
    fs.writeFileSync(path.join(out,locale+'-'+mode+'.html'),'<!doctype html><meta charset="utf-8"><style>html{font-size:0.0925926vh}body{font:14px Arial,sans-serif;background:#657059;color:white}*{box-sizing:border-box}button{font:inherit}'+css+'</style>'+assetHtml);
   }
  }
- console.log('PASS: '+name+' '+checks+' localization checks; compiled UI, bilingual/fallback/override, idle tokens and placeholder parity. No game runtime claim.');
+ console.log('PASS: '+name+' '+checks+' localization checks; compiled UI, nine locales/fallback/override, idle tokens and placeholder parity. No game runtime claim.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
 

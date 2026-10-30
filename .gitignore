@@ -8,3 +8,11 @@ publishing/
 installation-backups/
 installation-receipt.json
 tests/localization-browser/
+
+# Local build and validation output
+**/Library/
+local/
+*.log
+**/node_modules/
+**/bin/
+**/obj/

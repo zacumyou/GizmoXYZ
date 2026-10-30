@@ -18,7 +18,7 @@ using ObjectTransform = Game.Objects.Transform;
 namespace GizmoXYZ {
 public partial class GizmoSession : GameSystemBase {
     internal bool Held { get; private set; }
-    internal bool Local => Mod.Options?.LastLocal ?? true;
+    internal bool Local { get; private set; } = true;
     internal bool CanPlace { get; private set; }
     internal int Axis { get; private set; } = -1;
     internal int Placed { get; private set; }
@@ -52,7 +52,7 @@ public partial class GizmoSession : GameSystemBase {
         sound = GetEntityQuery(ComponentType.ReadOnly<ToolUXSoundSettingsData>());
     }
     protected override void OnUpdate() { }
-    internal bool Matches(ObjectToolSystem tool) => CopyGroup ? Held && World.GetOrCreateSystemManaged<ToolSystem>().activeTool==copyTool : NativeSelection ? Held && World.GetOrCreateSystemManaged<ToolSystem>().activeTool is GizmoSelectionTool : Editing ? Held && World.GetOrCreateSystemManaged<ToolSystem>().activeTool is GizmoEditTool : Held && Target == tool && tool.GetPrefab() == selectedPrefab && tool.actualMode == ObjectToolSystem.Mode.Create && World.GetOrCreateSystemManaged<ToolSystem>().activeTool == tool;
+    internal bool Matches(ObjectToolSystem tool) => MoveItGroup ? Held && World.GetOrCreateSystemManaged<ToolSystem>().activeTool is GizmoMoveItTool : CopyGroup ? Held && World.GetOrCreateSystemManaged<ToolSystem>().activeTool==copyTool : NativeSelection ? Held && World.GetOrCreateSystemManaged<ToolSystem>().activeTool is GizmoSelectionTool : Editing ? Held && World.GetOrCreateSystemManaged<ToolSystem>().activeTool is GizmoEditTool : Held && Target == tool && tool.GetPrefab() == selectedPrefab && tool.actualMode == ObjectToolSystem.Mode.Create && World.GetOrCreateSystemManaged<ToolSystem>().activeTool == tool;
     internal void Hold(ObjectToolSystem tool) {
         if (Held) return;
         var points = tool.GetControlPoints(out var deps); deps.Complete();
@@ -169,6 +169,7 @@ public partial class GizmoSession : GameSystemBase {
                 math.distancesq(t.m_Position, builtPosition) <= 0.0025f && math.abs(math.dot(t.m_Rotation.value, Rotation.value)) >= 0.9999f && OwnerOf(pending) == expectedOwner;
             Diagnostics.Event(exact ? "placement.verified" : "placement.mismatch", $"entity={pending} expected={builtPosition} actual={t.m_Position} owner={OwnerOf(pending)}");
             if (!exact) { Release("placement mismatch; no automatic retry"); return; }
+            AnarchyInterop.ApplyPlacementProtection(World,new[]{pending});
             Placed++; lastPlaced = builtPosition; lastPlacedRotation=Rotation; hasLastPlaced = true;
             PlayPlacementSound(); applying = false; dirty = true; pending = Entity.Null;
             confirm = false; nextBuild = 0; Status = L10n.Message("GizmoXYZ.Text.1A33858B36");
@@ -190,20 +191,26 @@ public partial class GizmoSession : GameSystemBase {
         } catch (Exception e) { Diagnostics.Failure("sound.failed", e); }
     }
     internal void Command(string command) {
+        if(command=="cancel"&&AwaitingNext){AwaitingNext=false;return;}
+        if((EditorSubObject||MoveItGroup)&&(command=="anarchy"||command=="lock"))return;
         if (command == "duplicate") { RequestCopy(); return; }
         if (command == "edit") { EditSelected(); return; }
         if (!Held || !Matches(Target)) return;
         if (Editing && (command == "anarchy" || command == "lock")) { AnarchyInterop.Toggle(EntityManager,Edited,command == "lock"); return; }
         if (command == "cancel") { if(CopyGroup){Release("Copy It cancelled");return;} cancel = true; return; }
+        if(nextQueued)return;
+        if(command=="confirmMode"){if(NextAvailable&&!applying&&Axis<0)confirmNext=!confirmNext;return;}
+        if(command=="snap"){if(applying||Axis>=0)return;snapIndex=(snapIndex+1)%MoveSnap.Steps.Length;return;}
         if(ReferenceCommand(command))return;
         if(command=="confirm"&&!ConfirmReady){Diagnostics.Event("confirm.deferred","dragging, settling or preview invalid");return;}
+        if(command=="confirm"&&ConfirmNext){RequestNext();return;}
         if(command.StartsWith("pivot:")&&int.TryParse(command.Substring(6),out var index)){SelectPivot(index);return;}
         if(CopyGroup&&command=="confirm"){EndDrag("group commit");CopyCall("SetGizmoTransform",Position,Rotation);CopyCall("ConfirmGizmo");return;}
         if (applying) return;
         switch (command) {
             case "confirm": EndDrag("confirm requested"); confirm = true; Diagnostics.Event("placement.request", $"position={Position}"); break;
-            case "rotate": EndDrag("mode changed"); RotateMode=!RotateMode; Diagnostics.Event("gizmo.mode",RotateMode?"Rotate":"Move"); break;
-            case "space": if (Axis >= 0) EndDrag("space changed"); PickingReference=false;Mod.Options.LastLocal = !Local;try{Mod.Options.ApplyAndSave();}catch(Exception e){Diagnostics.Failure("space.save.failed",e);} Diagnostics.Event("space.changed", Local ? "Local" : "Global"); break;
+            case "rotate": if(TranslationOnly)return;EndDrag("mode changed"); RotateMode=!RotateMode; Diagnostics.Event("gizmo.mode",RotateMode?"Rotate":"Move"); break;
+            case "space": if (Axis >= 0) EndDrag("space changed"); PickingReference=false;Local = !Local;Diagnostics.Event("space.changed", Local ? "Local" : "Global"); break;
             case "drag:0": BeginDrag(0); break;
             case "drag:1": BeginDrag(1); break;
             case "drag:2": BeginDrag(2); break;
@@ -216,7 +223,7 @@ public partial class GizmoSession : GameSystemBase {
         var d = axis == 0 ? new float3(1,0,0) : axis == 1 ? new float3(0,0,1) : new float3(0,1,0);
         return Local ? (Vector3)math.mul(ObjectFrame,d) : (Vector3)d;
     }
-    internal Vector3 Pivot => (Vector3)(Position + (RotateMode?math.mul(Rotation,RotationPivotLocal):new float3(0)));
+    internal Vector3 Pivot => (Vector3)(Position + math.mul(Rotation,RotateMode?RotationPivotLocal:centerLocal));
     private static DragMath.V V(Vector3 v) => new DragMath.V(v.x,v.y,v.z);
     private void BeginDrag(int axis) {
         var camera = Camera.main; var mouse = Mouse.current;
@@ -239,7 +246,7 @@ public partial class GizmoSession : GameSystemBase {
         Diagnostics.Event("drag.begin", $"axis={axis} space={(Local?"Local":"Global")} origin={Position} plane={planeDrag}");
     }
     private void UpdateDrag() {
-        if (Axis < 0) return;
+        if (Axis < 0 || nextQueued) return;
         var mouse = Mouse.current; var camera = Camera.main;
         if (mouse == null || camera == null || !mouse.leftButton.isPressed) { EndDrag("mouse released"); return; }
         var screen = mouse.position.ReadValue();
@@ -252,6 +259,7 @@ public partial class GizmoSession : GameSystemBase {
             delta = value-dragStartParameter;
         } else delta = DragMath.ScreenDelta(screen.x,screen.y,dragScreen.x,dragScreen.y,screenDirection.x,screenDirection.y,pixelsPerUnit);
         if (double.IsNaN(delta) || double.IsInfinity(delta) || Math.Abs(delta) > 50000) return;
+        delta=MoveSnap.Apply(delta,SnapStep);
         var next = dragPosition+(float3)dragAxis*(float)delta;
         if (!math.all(math.isfinite(next)) || math.distancesq(next,Position) < 0.000001f) return;
         Position = next; dirty = true; CanPlace = false; confirm = false;
@@ -266,6 +274,9 @@ public partial class GizmoSession : GameSystemBase {
         Axis = -1; nextBuild = 0;confirmGate.EndDrag(UnityEngine.Time.unscaledTime);
     }
     internal void Release(string reason) {
+        AwaitingNext=false;nextQueued=false;
+        EndMoveIt();
+        EndEditorSubObject();
         PickingReference=false;referenceRotation=quaternion.identity;
         if (!Held) return;
         EndDrag(reason); Diagnostics.Event("hold.end", $"reason={reason} placed={Placed}");
@@ -305,5 +316,6 @@ public partial class GizmoSession : GameSystemBase {
     }
 }
 }
+
 
 

@@ -11,7 +11,10 @@
 .label { position:absolute;font-family:"Noto Sans KR";font-size:17rem;font-weight:400;margin-left:9rem;margin-top:-8rem; }
 .center { position:absolute;left:-4rem;top:-4rem;width:8rem;height:8rem;background-color:#f7f8fa;border:1.5rem solid #303030;border-radius:50%; }
 .centerHit {position:absolute;left:-10rem;top:-10rem;width:20rem;height:20rem;border-radius:50%;pointer-events:auto;cursor:move;}
-.actions { position:absolute;display:flex;align-items:center;pointer-events:none; }
+.actions { position:absolute;width:0;height:0;pointer-events:none; }
+.arcItem {position:absolute;transform:translate(-50%,-50%);}
+.actionArc {position:absolute;left:-220rem;top:-220rem;width:440rem;height:440rem;pointer-events:none;}
+.actions .slot {margin-right:0;}
 .slot { position:relative;margin-right:8rem;pointer-events:auto; }
 .button { position:relative;box-sizing:border-box;width:38rem;height:38rem;min-width:38rem;min-height:38rem;display:flex;align-items:center;justify-content:center;padding:0;border-radius:50%;border:1rem solid rgba(255,255,255,.2);background-color:rgba(22,22,22,.72);background-image:none;box-shadow:none;pointer-events:auto;cursor:pointer; }
 .button:hover { background-color:rgba(64,64,64,.88);border-color:rgba(255,255,255,.5); }
@@ -29,7 +32,7 @@
 .previewTooltip { position:absolute;bottom:47rem;left:0;width:240rem;background-color:rgba(22,22,22,.94);padding:9rem 12rem;border-radius:5rem;color:#f3f3f3;pointer-events:none;font-family:"Noto Sans KR";font-size:14rem;line-height:1.5; }
 
 .modeSlot {position:relative;}
-.pivots {position:absolute;top:46rem;left:-2rem;pointer-events:auto;}
+.pivots {position:absolute;top:46rem;left:-18rem;pointer-events:auto;}
 .pivotRow {display:flex;}
 .pivotSlot {position:relative;}
 .pivotButton {width:14rem;height:14rem;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;cursor:pointer;}
@@ -42,3 +45,16 @@
 .keycap {position:absolute;right:-4rem;bottom:-4rem;min-width:16rem;min-height:16rem;padding:1rem 3rem 2rem;box-sizing:border-box;border:1rem solid rgba(240,240,240,.8);border-bottom-width:2rem;border-radius:3rem;background-color:rgba(30,30,30,.96);color:#fff;font-family:"Noto Sans KR";font-size:11rem;font-weight:600;line-height:13rem;text-align:center;pointer-events:none;}
 
 .rotationTick {position:absolute;pointer-events:none;transform-origin:0 50%;margin-top:-.75rem;}
+.snapButton {width:76rem;min-width:76rem;border-radius:16rem;color:#fff;font-size:12rem;}
+.snapIcon {width:16rem;height:16rem;margin-right:5rem;pointer-events:none;}
+.button:disabled {opacity:.45;cursor:default;}
+.nextNotice {position:absolute;top:90rem;left:24rem;background-color:rgba(22,22,22,.92);border-radius:6rem;padding:12rem;color:#fff;font-size:15rem;pointer-events:auto;}
+.nextCancel {margin-left:16rem;background:none;color:#fff;border:1rem solid #aaa;border-radius:4rem;padding:4rem 8rem;font-size:14rem;}
+.confirmSlot {position:relative;}
+.confirmMode {position:absolute;right:0;top:-7rem;width:18rem;height:18rem;min-width:18rem;min-height:18rem;border-radius:50%;background:#293940;border:1rem solid #a7b8bf;display:flex;align-items:center;justify-content:center;padding:0;pointer-events:auto;cursor:pointer;}
+.confirmMode svg {width:10rem;height:10rem;}
+.confirmMode:hover {background:#52646e;}
+.utilitySmall {width:22.8rem;height:22.8rem;min-width:22.8rem;min-height:22.8rem;}
+.utilitySmall .icon {width:12rem;height:12rem;margin-left:-6rem;margin-top:-6rem;}
+/* Compact auxiliary controls: shrink their trailing spacing with their diameter. */
+

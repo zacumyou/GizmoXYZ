@@ -7,9 +7,19 @@ using V=GizmoXYZ.DragMath.V;
 
 int checks=0;
 void Check(bool ok,string name) { checks++;if(!ok)throw new Exception(name); }
-CleanupTests.Run(Check);
-Check(math.all(PivotMath.RotationPoint(new float3(5,10,15),new float3(9,20,25),4)==new float3(0)),"default rotation pivot is object origin even with offset geometry");
+Check(math.all(PivotMath.RotationPoint(new float3(5,10,15),new float3(9,20,25),4)==new float3(7,15,20)),"default rotation pivot follows offset geometry center");
 Check(math.all(PivotMath.RotationPoint(new float3(5,10,15),new float3(9,20,25),0)==new float3(5,0,25)),"explicit corner rotation pivot preserved");
+if(args.Contains("--center-only")) {
+ var localCenter=PivotMath.Center(new float3(5,10,15),new float3(9,20,25));
+ var objectPosition=new float3(30,4,20);var objectRotation=quaternion.EulerXYZ(.2f,.7f,.1f);
+ var center=objectPosition+math.mul(objectRotation,localCenter);
+ var turn=quaternion.RotateY(.8f);
+ var movedOrigin=PivotMath.RotatePosition(objectPosition,center,turn);
+ Check(math.distance(movedOrigin+math.mul(math.mul(turn,objectRotation),localCenter),center)<.0001f,"rotation keeps geometry center fixed");
+ Check(math.all(PivotMath.Center(new float3(0),new float3(0))==new float3(0)),"missing bounds fall back to origin");
+ Console.WriteLine($"PASS: {checks} center checks");return;
+}
+CleanupTests.Run(Check);
 var grounded=PivotMath.Ground(new float3(10,25,30),new float3(10,28,30),7);
 Check(math.distance(grounded,new float3(10,4,30))<.00001f,"ground snap aligns pivot, preserving horizontal position");
 Check(math.abs((grounded.y+3)-7)<.00001f,"offset center lands on sampled terrain");

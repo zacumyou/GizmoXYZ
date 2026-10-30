@@ -34,6 +34,9 @@ public partial class GizmoSession {
         return "";
     }
     internal void EditSelected(){
+        if(RequestExternalEdit())return;
+        if(TryMoveIt(false))return;
+        if(BeginEditorSubObject())return;
         var tools=World.GetOrCreateSystemManaged<ToolSystem>();var entity=tools.selected;
         if(!CanEdit(entity)){Diagnostics.Event("edit.rejected",$"entity={entity}; standalone static prop/tree required");return;}
         if(EntityManager.HasComponent<Game.Buildings.Building>(entity)){BeginNativeSelection(entity,false);return;}
@@ -64,6 +67,7 @@ public partial class GizmoSession {
         return expected.Count==0;
     }
     internal void TickEdit(GizmoEditTool tool){
+        if(EditorSubObject){tool.Idle();TickEditorSubObject();return;}
         tool.Idle();if(!Held||!Editing)return;
         if(!CanEdit(Edited)){Release("edited object removed or changed");return;}
         if(cancel){Release("edit cancelled; original retained");return;}
@@ -90,8 +94,8 @@ public partial class GizmoSession {
             confirm=false;EndDrag("edit commit");
             if(math.distancesq(Position,actual.m_Position)<.000001f&&math.abs(math.dot(Rotation.value,actual.m_Rotation.value))>.99999f)return;
             var moved=new Transform(Position,Rotation);
-            // Preserve an existing lock, updating its target before marking the original Updated.
-            AnarchyInterop.UpdateLock(EntityManager,Edited,moved);
+            // Persist the explicitly committed pose before terrain/network updates can read it.
+            AnarchyInterop.EnsureLock(World,Edited,moved);
             MoveEditChildren(moved);
             EntityManager.SetComponentData(Edited,moved);EntityManager.AddComponent<Updated>(Edited);
             editBaseline=moved;CaptureEditChildren();Placed++;editVerify=1;CanPlace=false;
@@ -100,4 +104,5 @@ public partial class GizmoSession {
     }
 }
 }
+
 

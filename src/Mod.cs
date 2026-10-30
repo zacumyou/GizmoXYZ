@@ -13,8 +13,8 @@ using Unity.Jobs;
 using UnityEngine.InputSystem;
 
 namespace GizmoXYZ {
-public sealed class Mod : IMod {
-    internal const string Version = "0.6.11";
+public sealed partial class Mod : IMod {
+    internal const string Version = "0.6.26";
     internal static Settings Options;
     internal static bool Ready;
     internal static Game.Input.ProxyAction HoldAction;
@@ -23,7 +23,18 @@ public sealed class Mod : IMod {
     private object harmony;
     private Type harmonyType;
     private Locale en, ko;
+    private static bool MoveItInputPrefix(ToolBaseSystem __instance,JobHandle __0,ref JobHandle __result){
+        if(!Ready||!MoveItInterop.Available(__instance)||!UnityEngine.Application.isFocused||Game.Input.InputManager.instance.hasInputFieldFocus||Game.Input.InputManager.instance.overlayActive)return true;
+        var session=__instance.World.GetOrCreateSystemManaged<GizmoSession>();
+        if(session.Held)return true;
+        string command=EditorInput.Pressed("Duplicate")?"duplicate":EditorInput.Pressed("EditPanel")||EditorInput.Pressed("Edit")?"edit":null;
+        if(command==null)return true;
+        __0.Complete();__result=default;
+        try{session.Command(command);}catch(Exception e){Diagnostics.Failure("moveit.input.failed",e);session.Release("Move It input failed");}
+        return false;
+    }
     public void OnLoad(UpdateSystem updates) {
+        InitializeMoveItHooks();
         Diagnostics.Start();
         try {
             string hash;
@@ -54,8 +65,14 @@ public sealed class Mod : IMod {
                 var prefix = Activator.CreateInstance(hm, typeof(Mod).GetMethod(entry.Item2, BindingFlags.Static | BindingFlags.NonPublic));
                 patch.Invoke(harmony, new object[] { entry.Item1, prefix, null, null, null });
             }
+            var inspectorInput = typeof(Game.UI.Editor.InspectorPanelSystem).GetMethod("HandleInput", BindingFlags.Instance | BindingFlags.NonPublic);
+            if (inspectorInput == null) throw new MissingMethodException("Editor inspector input contract changed");
+            var editorPrefix = Activator.CreateInstance(hm, typeof(Mod).GetMethod(nameof(EditorInputPrefix), BindingFlags.Static | BindingFlags.NonPublic));
+            patch.Invoke(harmony, new object[] { inspectorInput, editorPrefix, null, null, null });
             updates.UpdateAt<GizmoEditTool>(SystemUpdatePhase.ToolUpdate);
             updates.UpdateAt<GizmoSelectionTool>(SystemUpdatePhase.ToolUpdate);
+            updates.UpdateAt<GizmoMoveItTool>(SystemUpdatePhase.ToolUpdate);
+            updates.UpdateBefore<GizmoMoveItDefinitionSystem,Game.Tools.GenerateObjectsSystem>(SystemUpdatePhase.Modification1);
             updates.UpdateBefore<GizmoSelectionDefinitionSystem,Game.Tools.GenerateObjectsSystem>(SystemUpdatePhase.Modification1);
             updates.UpdateAt<GizmoUI>(SystemUpdatePhase.UIUpdate);
             updates.UpdateBefore<GizmoDefinitionSystem, GenerateObjectsSystem>(SystemUpdatePhase.Modification1);
@@ -92,8 +109,14 @@ public sealed class Mod : IMod {
             Native.SetApply(__instance, ApplyMode.Clear); __result = __0; return false;
         }
     }
+    private static bool EditorInputPrefix(Game.UI.Editor.InspectorPanelSystem __instance) {
+        try { return !EditorInput.Poll(__instance.World); }
+        catch (Exception e) { Diagnostics.Failure("editor.input.failed", e); return true; }
+    }
     public void OnDispose() {
         Ready = false;
+        if(ReferenceEquals(instance,this))instance=null;
+        moveItHooks?.Clear();moveItHookFailed=false;
         if (HoldAction != null) HoldAction.shouldBeEnabled=false;
         var w = World.DefaultGameObjectInjectionWorld;
         if (w != null && w.IsCreated) w.GetExistingSystemManaged<GizmoSession>()?.Release("mod disposed");
@@ -126,6 +149,9 @@ internal static class Native {
     internal static JobHandle ClearDefinitions(ObjectToolSystem tool, JobHandle deps) => (JobHandle)Destroy.Invoke(tool, new[] { Query.GetValue(tool), Barrier.GetValue(tool), (object)deps });
 }
 }
+
+
+
 
 
 

@@ -35,3 +35,23 @@ for(const axis of [-1,3]){const html=render(React.createElement(mod.exports.Gizm
 const remapped=render(React.createElement(mod.exports.GizmoView,{held:true,local:true,canPlace:true,axis:-1,placed:0,projection:'50,50,100,0,0,100,0,-100',status:'',command:()=>{},shortcuts:'Ctrl+K||F3|Enter|Esc'}));check(remapped.includes('Ctrl+K')&&remapped.includes('F3'),'keycaps display actual rebound keys');check(!remapped.includes('>R</span>'),'unbound action has no keycap');console.log('PASS: rebound/unbound shortcut badge checks');
 
 for(const rotating of [false,true])for(const shift of [false,true]){const html=render(React.createElement(mod.exports.GizmoView,{held:true,local:true,canPlace:true,axis:-1,placed:0,rotating,ticks:shift?Array(288).fill(1).join(','):'',projection:'50,50,100,0,0,100,0,-100',status:'',command:()=>{}}));check((html.match(/data-rotation-tick=/g)||[]).length===(rotating&&shift?72:0),'15 degree ticks only during rotation and Shift');}console.log('PASS: Shift tick visibility, 24 marks per axis');
+const shapeUI=render(React.createElement(mod.exports.GizmoView,{held:true,translationOnly:true,local:true,canPlace:true,axis:-1,placed:0,projection:'50,50,100,0,0,100,0,-100',status:'',command:()=>{}}));
+check(!shapeUI.includes('aria-label="회전 전환"')&&shapeUI.includes('aria-label="X 축 이동"'),'external shape exposes translation axes only');
+console.log('PASS: translation-only external shape UI');
+const workflowProps={held:true,local:true,canPlace:true,axis:-1,placed:0,projection:'50,50,100,0,0,100,0,-100',status:'',command:()=>{},nextAvailable:true,editing:true,snapStep:.5};
+const workflow=render(React.createElement(mod.exports.GizmoView,workflowProps));
+check(workflow.includes('0.5m'),'current snap interval visible');
+check(workflow.includes('aria-label="확정 후 동작 전환"'),'mode toggle available for supported editing');
+const blocked=render(React.createElement(mod.exports.GizmoView,{...workflowProps,canPlace:false}));
+check(/aria-label="수정 확정" aria-disabled="true"/.test(blocked),'single confirm disabled for invalid preview');
+const waiting=render(React.createElement(mod.exports.GizmoView,{...workflowProps,held:false,awaitingNext:true}));
+check(waiting.includes('다음 오브젝트를 클릭하세요')&&waiting.includes('Esc'),'selection prompt and cancel remain visible between objects');
+check(!waiting.includes('aria-label="X 축 이동"'),'old object axes hidden while waiting');
+console.log('PASS: workflow controls, invalid preview gate and next-selection prompt');
+for(const confirmNext of [false,true]){
+ const html=render(React.createElement(mod.exports.GizmoView,{...workflowProps,confirmNext}));
+ check((html.match(/aria-label="수정 확정"/g)||[]).length===1,'exactly one confirm action in each mode');
+ check(html.includes('src="./next.svg"')===confirmNext,'main icon follows confirm mode');
+ check(html.includes('src="./place.svg"')===!confirmNext,'mutually exclusive confirm icons');
+ check(html.includes('Enter'),'same Enter shortcut for both modes');
+}
