@@ -1,3 +1,9 @@
+# 0.6.27
+
+- Fixed Gizmo not starting after the latest game update, including in the editor.
+
+- 최신 게임 업데이트 이후 게임과 에디터에서 Gizmo가 켜지지 않던 문제를 수정했습니다.
+
 # 0.6.26
 
 - A compact curved toolbar sits above and to the right of the object.

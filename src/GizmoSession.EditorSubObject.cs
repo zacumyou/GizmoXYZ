@@ -24,6 +24,12 @@ public partial class GizmoSession {
     internal bool EditorSubObject => subObject != null;
     private static readonly FieldInfo InspectorParent = typeof(InspectorPanelSystem).GetField("m_ParentObject", BindingFlags.NonPublic|BindingFlags.Instance);
 
+    internal static void CheckEditorContract() {
+        var input=typeof(InspectorPanelSystem).GetMethod("HandleInput",BindingFlags.NonPublic|BindingFlags.Instance,null,Type.EmptyTypes,null);
+        if(InspectorParent?.FieldType!=typeof(object)||input==null||input.ReturnType!=typeof(void))
+            throw new MissingMemberException("Editor inspector selection/input contract changed");
+    }
+
     internal bool BeginEditorSubObject() {
         if (!World.GetOrCreateSystemManaged<ToolSystem>().actionMode.IsEditor()) return false;
         var inspector=World.GetOrCreateSystemManaged<InspectorPanelSystem>();

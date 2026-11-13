@@ -1,4 +1,4 @@
-> Published source: **0.6.26**. See [CHANGELOG.md](CHANGELOG.md) for the matching Paradox Mods update.
+> Published source: **0.6.27**. See [CHANGELOG.md](CHANGELOG.md) for the matching Paradox Mods update.
 
 # Gizmo XYZ
 
@@ -17,9 +17,9 @@ Move, rotate and duplicate buildings, props and trees with a 3D gizmo in Cities:
 - **Esc:** cancel the pending preview. Confirmed objects remain.
 - Optional Anarchy and Transform Lock buttons appear when Anarchy is available.
 
-English and Korean are included. Community translations use I18NEveryWhere-compatible JSON. Copy It, Anarchy and I18NEveryWhere are optional.
+Supported languages: English, Korean(한국어), Simplified Chinese(简体中文), Japanese(日本語), Spanish(Español), French(Français), Russian(Русский), Italian(Italiano), German(Deutsch). Required mods: Anarchy and I18n Everywhere. Copy It is optional.
 
-Version 0.6.26 targets game 1.6.2f1. Standalone copies regenerate the selected prefab; they do not copy residents, companies or separately edited children/upgrades. Network and surface editing are outside standalone selection support.
+Version 0.6.27 targets game 1.6.4f1. Standalone copies regenerate the selected prefab; they do not copy residents, companies or separately edited children/upgrades. Network and surface editing are outside standalone selection support.
 
 ## Bugs and feedback
 
@@ -66,7 +66,7 @@ Build output: `local/GizmoXYZ`. See [TRANSLATING.md](TRANSLATING.md) for transla
 
 한국어·영어를 지원합니다. I18NEveryWhere 호환 JSON으로 사용자 번역을 추가할 수 있습니다. Copy It·Anarchy·I18NEveryWhere는 선택 사항입니다.
 
-0.6.26은 게임 1.6.2f1용입니다. 단일 복제는 프리팹을 새로 배치합니다. 주민·기업·개별 수정된 자식 오브젝트·추가 확장 건물은 복제하지 않습니다. 단독 선택의 도로·표면 편집은 지원하지 않습니다.
+0.6.27은 게임 1.6.4f1용입니다. 단일 복제는 프리팹을 새로 배치합니다. 주민·기업·개별 수정된 자식 오브젝트·추가 확장 건물은 복제하지 않습니다. 단독 선택의 도로·표면 편집은 지원하지 않습니다.
 
 ## 오류·버그 제보
 
