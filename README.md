@@ -1,5 +1,7 @@
 # Gizmo XYZ
 
+Game compatibility for 0.6.30: Cities: Skylines II 1.7.0f1.
+
 **Supported languages (23) / 지원 언어**
 
 Korean (한국어) · English (English) · Simplified Chinese (简体中文) · Japanese (日本語) · Spanish (Español)

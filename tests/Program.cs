@@ -135,12 +135,14 @@ Check(!gate.Ready(3.499,false,true),"new drag restarts delay");
 Check(gate.Ready(3.5,false,true),"new drag delay completes");
 gate.Reset();Check(gate.Ready(0,false,true),"new session resets delay");
 var game=Path.Combine(Environment.GetEnvironmentVariable("CSII_MANAGEDPATH")!,"Game.dll");
-Check(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(game)))=="AAEE15C4FA41C130ABAA1183840667E4FAAE531D67E8A9FA7536618EFFA2F86A","current DLL contract hash");
+Check(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(game)))=="7E90CBAFECCCA140F70E91FD7F57C5C4BDA5C1A7797187EB01BC05F6593B2760","current DLL contract hash");
 using(var file=File.OpenRead(game))using(var pe=new PEReader(file)) {
     var md=pe.GetMetadataReader();
     TypeDefinition Type(string name)=>md.TypeDefinitions.Select(md.GetTypeDefinition).Single(t=>md.GetString(t.Namespace)+"."+md.GetString(t.Name)==name);
     void Field(string type,string field)=>Check(Type(type).GetFields().Select(md.GetFieldDefinition).Any(f=>md.GetString(f.Name)==field),type+"."+field);
     void Method(string type,string method,int parameters)=>Check(Type(type).GetMethods().Select(md.GetMethodDefinition).Any(m=>md.GetString(m.Name)==method && m.GetParameters().Select(md.GetParameter).Count(p=>p.SequenceNumber>0)==parameters),type+"."+method);
+    Method("Game.Tools.ObjectToolBaseSystem","CreateDefinitions",26);
+    Field("Game.Tools.ObjectDefinition","m_ColorVariationNumber");
     Method("Game.Tools.ObjectToolSystem","Apply",2);
     Method("Game.Tools.ObjectToolSystem","OnUpdate",1);
     Method("Game.Tools.ObjectToolSystem","UpdateDefinitions",1);

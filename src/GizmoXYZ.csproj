@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><Version>0.6.29</Version><AssemblyName>GizmoXYZ</AssemblyName><RootNamespace>GizmoXYZ</RootNamespace><AssemblyTitle>Gizmo XYZ</AssemblyTitle><Product>Gizmo XYZ</Product></PropertyGroup>
+  <PropertyGroup><Version>0.6.30</Version><AssemblyName>GizmoXYZ</AssemblyName><RootNamespace>GizmoXYZ</RootNamespace><AssemblyTitle>Gizmo XYZ</AssemblyTitle><Product>Gizmo XYZ</Product></PropertyGroup>
   <Import Project="$(CSII_TOOLPATH)\Mod.props" />
   <Import Project="$(CSII_TOOLPATH)\Mod.targets" />
   <PropertyGroup><LocalModsPath>$(MSBuildProjectDirectory)\..\local</LocalModsPath></PropertyGroup>

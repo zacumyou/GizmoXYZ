@@ -14,7 +14,7 @@ using UnityEngine.InputSystem;
 
 namespace GizmoXYZ {
 public sealed partial class Mod : IMod {
-    internal const string Version = "0.6.29";
+    internal const string Version = "0.6.30";
     internal static Settings Options;
     internal static bool Ready;
     internal static Game.Input.ProxyAction HoldAction;
@@ -40,8 +40,7 @@ public sealed partial class Mod : IMod {
             using (var sha = SHA256.Create()) using (var stream = File.OpenRead(typeof(ObjectToolSystem).Assembly.Location))
                 hash = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "");
             Diagnostics.Event("compatibility.check", hash);
-            if (hash != "AAEE15C4FA41C130ABAA1183840667E4FAAE531D67E8A9FA7536618EFFA2F86A" &&
-                hash != "F076DF4B70AA0F21A80345E03A052CA2273BC6754F41DAB7E63D837837A43745")
+            if (hash != "7E90CBAFECCCA140F70E91FD7F57C5C4BDA5C1A7797187EB01BC05F6593B2760")
                 throw new InvalidOperationException("Game.dll changed: Gizmo XYZ requires API review before enabling.");
             Native.Check();
             GizmoSession.CheckEditorContract();

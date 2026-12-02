@@ -1,3 +1,9 @@
+# 0.6.30
+
+게임 1.7.0f1에서 일반 선택과 Move It 선택으로 오브젝트를 다시 옮기고 복제할 수 있습니다. 복사본에는 원본의 색상 변형과 수목 나이를 반영합니다.
+
+Move and duplicate objects again on game version 1.7.0f1 from a regular selection or a Move It selection. Copies retain color variations and tree age.
+
 # 0.6.29
 
 - Choose from 23 languages in Gizmo XYZ settings, or follow your game language.

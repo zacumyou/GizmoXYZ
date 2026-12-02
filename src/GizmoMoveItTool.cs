@@ -19,6 +19,7 @@ public partial class GizmoMoveItTool:ObjectToolBaseSystem {
         internal RandomSeed Seed;
         internal PseudoRandomSeed? AppearanceSeed;
         internal Tree? Tree;
+        internal byte ColorVariation;
         internal Game.Rendering.CustomMeshColor[] Colors;
         internal EditorContainer? Container;
         internal float3 Offset;
@@ -49,6 +50,7 @@ public partial class GizmoMoveItTool:ObjectToolBaseSystem {
         Items.Add(current);seed=RandomSeed.Next();
         appearanceSeed=EntityManager.HasComponent<PseudoRandomSeed>(source)?EntityManager.GetComponentData<PseudoRandomSeed>(source):(PseudoRandomSeed?)null;
         tree=EntityManager.HasComponent<Tree>(source)?EntityManager.GetComponentData<Tree>(source):(Tree?)null;
+        current.ColorVariation=EntityManager.HasComponent<Game.Rendering.MeshColorVariation>(source) ? EntityManager.GetComponentData<Game.Rendering.MeshColorVariation>(source).m_Number : (byte)0;
         container=EntityManager.HasComponent<EditorContainer>(source)?EntityManager.GetComponentData<EditorContainer>(source):(EditorContainer?)null;
         colors=null;
         if(EntityManager.HasBuffer<Game.Rendering.CustomMeshColor>(source)&&EntityManager.IsComponentEnabled<Game.Rendering.CustomMeshColor>(source)){
@@ -102,7 +104,8 @@ public partial class GizmoMoveItTool:ObjectToolBaseSystem {
         using(var points=new NativeList<ControlPoint>(1,Allocator.TempJob)){
             points.Add(new ControlPoint{m_Position=itemPose.m_Position,m_HitPosition=itemPose.m_Position,m_Rotation=itemPose.m_Rotation,m_Elevation=itemPose.m_Position.y-TerrainUtils.SampleHeight(ref terrain,itemPose.m_Position)});
             CreateDefinitions(Prefab,container?.m_Prefab??Entity.Null,Entity.Null,Entity.Null,Duplicate?Entity.Null:Source,Entity.Null,city.defaultTheme,
-                points,default,m_ToolSystem.actionMode.IsEditor(),city.leftHandTraffic,false,false,0,0,1,0,0,seed,Snap.None,Game.Tools.AgeMask.Mature,false,default(PlacementOverrides),default).Complete();
+                points,default,m_ToolSystem.actionMode.IsEditor(),city.leftHandTraffic,false,false,0,0,1,0,0,seed,Snap.None,Game.Tools.AgeMask.Mature,
+                randomizeAge:true,age:0f,decorationMode:false,overrides:default(PlacementOverrides),inputDeps:default).Complete();
         }
     }
     }
@@ -113,16 +116,8 @@ public partial class GizmoMoveItTool:ObjectToolBaseSystem {
         if(!PreviewExists||c.m_Prefab!=Prefab||c.m_Original!=(Duplicate?Entity.Null:Source)||c.m_Owner!=Entity.Null||math.distancesq(d.m_Position,expected.m_Position)>.0001f)return false;
         d.m_ParentMesh=0;d.m_Rotation=expected.m_Rotation;d.m_LocalRotation=expected.m_Rotation;
         if(appearanceSeed.HasValue)c.m_RandomSeed=appearanceSeed.Value.m_Seed;
-        if(Duplicate&&tree.HasValue){
-            var value=tree.Value;
-            switch(value.m_State&(TreeState.Teen|TreeState.Adult|TreeState.Elderly|TreeState.Dead)){
-                case TreeState.Teen:d.m_Age=.1f+value.m_Growth/1706.6666f;break;
-                case TreeState.Adult:d.m_Age=.25f+value.m_Growth/731.4286f;break;
-                case TreeState.Elderly:d.m_Age=.6f+value.m_Growth/731.4286f;break;
-                case TreeState.Dead:d.m_Age=.95f+value.m_Growth/5120f;break;
-                default:d.m_Age=value.m_Growth/2560f;break;
-            }
-        }
+        if(Duplicate) d.m_ColorVariationNumber=current.ColorVariation;
+        if(Duplicate&&tree.HasValue) d.m_Age=Game.Objects.ObjectUtils.CalculateTreeAge(tree.Value);
         if(container.HasValue){c.m_SubPrefab=container.Value.m_Prefab;d.m_Scale=container.Value.m_Scale;d.m_Intensity=container.Value.m_Intensity;}
         return true;
     }
