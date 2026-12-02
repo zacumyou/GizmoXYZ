@@ -45,7 +45,7 @@ public partial class GizmoEditTool : ToolBaseSystem {
     protected override void OnStartRunning(){base.OnStartRunning();AnarchyInterop.Register(this);}
     internal void ClearPreview(){applyMode=ApplyMode.Clear;if(hasPreview){definitions.CompleteDependency();EntityManager.DestroyEntity(definitions);hasPreview=false;}}
     protected override void OnStopRunning(){
-        ClearPreview();World.GetOrCreateSystemManaged<GizmoSession>().Release("edit tool stopped");base.OnStopRunning();
+        ClearPreview();var session=World.GetOrCreateSystemManaged<GizmoSession>();if(session.Editing && !session.NativeSelection)session.Release("edit tool stopped");base.OnStopRunning();
     }
 }
 internal struct GizmoEditDefinition:IComponentData {}

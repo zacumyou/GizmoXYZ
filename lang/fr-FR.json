@@ -110,5 +110,7 @@
   "GizmoXYZ.Workflow.SnapTip": "Pas de déplacement sur un axe · Cliquez pour changer",
   "GizmoXYZ.Workflow.SnapFree": "Libre",
   "GizmoXYZ.Workflow.NextTip": "Valider et sélectionner un autre objet",
-  "GizmoXYZ.Workflow.ConfirmMode": "Changer le mode après validation"
+  "GizmoXYZ.Workflow.ConfirmMode": "Changer le mode après validation",
+  "Options.OPTION[GizmoXYZ.GizmoXYZ.Mod.Settings.Language]": "Langue du mod",
+  "GizmoXYZ.gameLanguage": "Langue du jeu"
 }

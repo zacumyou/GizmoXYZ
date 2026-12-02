@@ -17,6 +17,8 @@ export interface GizmoProps {
     nextAvailable?:boolean;
     confirmNext?:boolean;
     awaitingNext?:boolean;
+    copyMode?:number;
+    repeatState?:string; repeatLines?:string;
     snapStep?:number;
     translate?:TextTranslator;
     shortcuts?:string;
@@ -74,7 +76,9 @@ export function GizmoView(p: GizmoProps) {
     const tooltip = p.renderTooltip ?? ((text, child) => <PreviewTooltip text={text}>{child}</PreviewTooltip>);
     const button = (icon: string, label: string, tip: string, command: string, extra = "") => <div className={styles.slot} data-arc-size={command === "anarchy" || command === "lock" ? "small" : "normal"}>{tooltip(tip, <button className={`${styles.button} ${extra}`} aria-label={label} aria-disabled={command === "confirm" && !p.canPlace} onClick={() => { if (command !== "confirm" || p.canPlace)
             p.command(command); }}><img className={styles.icon} src={icon} alt=""/>{keyFor(command)&&<span className={styles.keycap} aria-hidden="true">{keyFor(command)}</span>}</button>)}</div>;
+    const [count,spacing]=(p.repeatState??'').split(',').map(Number);
     return <div className={styles.overlay}>
+    {p.repeatLines&&<svg viewBox='0 0 100 100' preserveAspectRatio='none' style={{position:'absolute',width:'100%',height:'100%',pointerEvents:'none'}}><path d={p.repeatLines} fill='none' stroke='#91dfef' strokeWidth='1.5' vectorEffect='non-scaling-stroke'/></svg>}
     {!freeDragging&&(p.referenceOutline??"").split(";").filter(Boolean).map((line,i)=>{const [ax,ay,bx,by]=line.split(",").map(Number);const dx=(bx-ax)*window.innerWidth,dy=(by-ay)*window.innerHeight;return <div key={`reference-${i}`} className={styles.referenceLine} style={{left:`${ax*100}%`,top:`${ay*100}%`,width:`${Math.hypot(dx,dy)}px`,transform:`rotate(${Math.atan2(dy,dx)*180/Math.PI}deg)`}}/>;})}
     {visible && <div className={styles.origin} style={{ left: `${x}%`, top: `${y}%` }}>
       {!freeDragging&&labels.map((label, i) => {
@@ -118,6 +122,9 @@ export function GizmoView(p: GizmoProps) {
         {p.rotating && <div className={styles.pivots} role="group" aria-label={t("회전 기준점")}>{[0, 1, 2].map(row => <div className={styles.pivotRow} key={row}>{[0, 1, 2].map(col => { const i = row * 3 + col, label = [t("왼쪽 위"), t("위 중앙"), t("오른쪽 위"), t("왼쪽 중앙"), t("중심"), t("오른쪽 중앙"), t("왼쪽 아래"), t("아래 중앙"), t("오른쪽 아래")][i]; return <div className={styles.pivotSlot} key={i}>{tooltip(t("회전 기준점 · {0}", label), <button className={`${styles.pivotButton} ${(p.pivotIndex ?? 4) === i ? styles.pivotSelected : ""}`} aria-label={t("기준점 {0}", label)} aria-pressed={(p.pivotIndex ?? 4) === i} onClick={() => p.command(`pivot:${i}`)}><span /></button>)}</div>; })}</div>)}</div>}
       </div>}
       {button(groundIcon,t("지면에 붙이기"),t("축 중심을 바로 아래 지면 높이에 맞추기 · G"),"ground")}
+      {!!p.copyMode&&<div className={styles.slot}>{tooltip(t("\u001eOptions.OPTION[GizmoXYZ.GizmoXYZ.Mod/Duplicate/binding]|Duplicate\u001f"), <button className={styles.button+" "+(p.copyMode===2?styles.selected:"")} aria-label={t("\u001eOptions.OPTION[GizmoXYZ.GizmoXYZ.Mod/Duplicate/binding]|Duplicate\u001f")} aria-pressed={p.copyMode===2} onClick={()=>p.command("copyMode")}><svg className={styles.icon} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="1.8" strokeLinejoin="round"><path d="M7 16H4V4h12v3"/><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M11 14h6m-3-3v6"/></svg></button>)}</div>}
+      {!!p.repeatState&&<div className={styles.slot}><button className={styles.button+" "+(count>1?styles.selected:"")} aria-label="Repeat" aria-pressed={count>1} onClick={()=>p.command("repeat:toggle")}><svg viewBox="0 0 24 24" className={styles.icon} fill="none" stroke="#ffffff" strokeWidth="2"><path d="M3 20V7l2-3 2 3v13m3 0V7l2-3 2 3v13m3 0V7l2-3 2 3v13M7 10h3m4 0h3M7 16h3m4 0h3"/></svg></button>
+      {count>1&&<div className={styles.repeatPanel}>{[[spacing+" m","narrower","wider"],["× "+count,"less","more"]].map(([value,down,up])=><div key={down}><button disabled={down==="less"?count<=2:spacing<=0.5} aria-label={down} onClick={()=>p.command("repeat:"+down)}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round"><path d="M3 8h10"/></svg></button><span>{value}</span><button disabled={up==="more"?count>=16:spacing>=100} aria-label={up} onClick={()=>p.command("repeat:"+up)}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round"><path d="M3 8h10M8 3v10"/></svg></button></div>)}</div>}</div>}
       {!p.rotating&&<div className={styles.slot} data-arc-size="wide">{tooltip(t("축 이동 간격 · 클릭하여 변경"),<button className={`${styles.button} ${styles.snapButton} ${(p.snapStep??0)>0?styles.selected:""}`} aria-label={t("축 이동 간격 · 클릭하여 변경")} aria-pressed={(p.snapStep??0)>0} onClick={()=>p.command("snap")}><img className={styles.snapIcon} src={magnetIcon} alt=""/><span>{(p.snapStep??0)>0?`${p.snapStep}m`:t("꺼짐")}</span></button>)}</div>}
       <div className={styles.confirmSlot}>
       {button(p.nextAvailable&&p.confirmNext?nextIcon:placeIcon, p.editing ? t("수정 확정") : t("생성 후 계속 배치"), p.nextAvailable&&p.confirmNext?t("확정하고 다른 오브젝트 선택"):p.editing ? (p.canPlace ? t("수정 확정 후 계속 편집 · Enter") : t("수정 확정 · Enter / {0}", p.status)) : p.canPlace ? t("생성 후 계속 배치 · Enter") : t("생성 · Enter / {0}", p.status), "confirm", p.canPlace ? "" : styles.unavailable)}

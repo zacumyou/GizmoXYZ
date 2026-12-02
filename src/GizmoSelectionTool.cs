@@ -118,7 +118,7 @@ public partial class GizmoSelectionTool:ObjectToolBaseSystem {
             var buffer=EntityManager.GetBuffer<Game.Rendering.CustomMeshColor>(entity);buffer.Clear();foreach(var c in colors)buffer.Add(c);EntityManager.SetComponentEnabled<Game.Rendering.CustomMeshColor>(entity,true);
         }
     }
-    protected override void OnStopRunning(){ClearPreview();World.GetOrCreateSystemManaged<GizmoSession>().Release("selection tool stopped");base.OnStopRunning();}
+    protected override void OnStopRunning(){ClearPreview();var session=World.GetOrCreateSystemManaged<GizmoSession>();if(session.NativeSelection)session.Release("selection tool stopped");base.OnStopRunning();}
 }
 public partial class GizmoSelectionDefinitionSystem:GameSystemBase {
     private EntityQuery definitions,generated;

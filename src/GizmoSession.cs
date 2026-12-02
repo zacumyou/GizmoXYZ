@@ -191,11 +191,25 @@ public partial class GizmoSession : GameSystemBase {
         } catch (Exception e) { Diagnostics.Failure("sound.failed", e); }
     }
     internal void Command(string command) {
+        if(repeatRunning && command!="cancel")return;
+        if(command.StartsWith("repeat:")){
+            if(Held && repeatAvailable && !applying && Axis<0){
+                switch(command.Substring(7)){
+                    case "toggle": repeatCount=repeatCount==1?3:1;break;
+                    case "more": repeatCount=math.min(16,repeatCount+1);break;
+                    case "less": repeatCount=math.max(2,repeatCount-1);break;
+                    case "wider": repeatSpacing=math.min(100,repeatSpacing+0.5f);break;
+                    case "narrower": repeatSpacing=math.max(0.5f,repeatSpacing-0.5f);break;
+                }
+            }
+            return;
+        }
         if(command=="cancel"&&AwaitingNext){AwaitingNext=false;return;}
         if((EditorSubObject||MoveItGroup)&&(command=="anarchy"||command=="lock"))return;
         if (command == "duplicate") { RequestCopy(); return; }
         if (command == "edit") { EditSelected(); return; }
         if (!Held || !Matches(Target)) return;
+        if(command=="copyMode"){ToggleCopyMode();return;}
         if (Editing && (command == "anarchy" || command == "lock")) { AnarchyInterop.Toggle(EntityManager,Edited,command == "lock"); return; }
         if (command == "cancel") { if(CopyGroup){Release("Copy It cancelled");return;} cancel = true; return; }
         if(nextQueued)return;
@@ -274,6 +288,7 @@ public partial class GizmoSession : GameSystemBase {
         Axis = -1; nextBuild = 0;confirmGate.EndDrag(UnityEngine.Time.unscaledTime);
     }
     internal void Release(string reason) {
+        repeatAvailable=repeatRunning=repeatContinuing=false;repeatRemaining=0;repeatCount=1;
         AwaitingNext=false;nextQueued=false;
         EndMoveIt();
         EndEditorSubObject();

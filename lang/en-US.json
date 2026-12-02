@@ -77,6 +77,7 @@
   "GizmoXYZ.Workflow.SnapFree": "Free",
   "GizmoXYZ.Workflow.NextTip": "Confirm and select another object",
   "GizmoXYZ.Workflow.ConfirmMode": "Switch what happens after confirming",
+  "Options.OPTION[GizmoXYZ.GizmoXYZ.Mod.Settings.Language]": "Mod language",
   "Options.OPTION[GizmoXYZ.GizmoXYZ.Mod/EditPanel/binding]": "Edit selection and close panel",
   "Options.OPTION[GizmoXYZ.GizmoXYZ.Mod.Settings.EditPanelKey]": "Edit selection and close panel",
   "Options.OPTION_DESCRIPTION[GizmoXYZ.GizmoXYZ.Mod.Settings.EditPanelKey]": "Ctrl + T",
@@ -110,5 +111,6 @@
   "Options.OPTION[GizmoXYZ.GizmoXYZ.Mod.Settings.DiagnosticDetail]": "Detailed test logging",
   "Options.OPTION_DESCRIPTION[GizmoXYZ.GizmoXYZ.Mod.Settings.DiagnosticDetail]": "Log sampled drag positions and preview timing; no per-frame file writes.",
   "Options.OPTION[GizmoXYZ.GizmoXYZ.Mod.Settings.EventLog]": "Current event log",
-  "Options.OPTION_DESCRIPTION[GizmoXYZ.GizmoXYZ.Mod.Settings.EventLog]": "UTC timestamps · hold · drag · validation · commit · sound · repeat · errors"
+  "Options.OPTION_DESCRIPTION[GizmoXYZ.GizmoXYZ.Mod.Settings.EventLog]": "UTC timestamps · hold · drag · validation · commit · sound · repeat · errors",
+  "GizmoXYZ.gameLanguage": "Game language"
 }

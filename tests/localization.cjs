@@ -22,7 +22,7 @@ for(const match of settingsSource.matchAll(/SettingsUI(?:Keyboard|Mouse)Action\(
  check(!en[label].includes('Options.'),'human readable binding label '+action);
 }
 check(en['Options.OPTION_DESCRIPTION[GizmoXYZ.GizmoXYZ.Mod.Settings.DuplicateKey]']==='Ctrl+D','standalone duplicate shortcut exported');
-check(Object.keys(en).filter(key=>key.startsWith('Options.')).length===34,'complete settings export');
+check(Object.keys(en).filter(key=>key.startsWith('Options.')).length===35,'complete settings export');
 const file=path.join(ui,'src/text.ts'),moduleText=new Module(file,module);moduleText.filename=file;moduleText.paths=Module._nodeModulePaths(path.dirname(file));moduleText._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,file);
 const {createText}=moduleText.exports;let dictionary=en;const t=createText((id,fallback)=>dictionary[id]??fallback);
 const id=Object.keys(catalog).find(key=>catalog[key].en.includes('{0}'));const token='\x1e'+id+'|'+encodeURIComponent(en[id])+'|'+encodeURIComponent('Asset | 한글 {7}')+'\x1f';
@@ -54,6 +54,6 @@ global.window={React,innerWidth:1280,innerHeight:800,'cs2/l10n':{useLocalization
    fs.writeFileSync(path.join(out,locale+'-'+mode+'.html'),'<!doctype html><meta charset="utf-8"><style>html{font-size:0.0925926vh}body{font:14px Arial,sans-serif;background:#657059;color:white}*{box-sizing:border-box}button{font:inherit}'+css+'</style>'+assetHtml);
   }
  }
- console.log('PASS: '+name+' '+checks+' localization checks; compiled UI, nine locales/fallback/override, idle tokens and placeholder parity. No game runtime claim.');
+ console.log('PASS: '+name+' '+checks+' localization checks; compiled UI, '+locales.length+' locales/fallback/override, idle tokens and placeholder parity. No game runtime claim.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
 

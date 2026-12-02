@@ -21,6 +21,8 @@ public partial class GizmoUI : Game.UI.UISystemBase {
     private ValueBinding<bool> referenceAvailable,pickingReference;
     private ValueBinding<string> referenceName,referenceOutline;
     private ValueBinding<bool> nextAvailable,awaitingNext,confirmNext;
+    private ValueBinding<int> copyMode;
+    private ValueBinding<string> repeatState,repeatLines;
     private ValueBinding<float> snapStep;
     public override GameMode gameMode => GameMode.Game | GameMode.Editor;
     protected override void OnCreate() {
@@ -28,6 +30,9 @@ public partial class GizmoUI : Game.UI.UISystemBase {
         AddBinding(nextAvailable=new ValueBinding<bool>("GizmoXYZ","nextAvailable",false));
         AddBinding(confirmNext=new ValueBinding<bool>("GizmoXYZ","confirmNext",false));
         AddBinding(awaitingNext=new ValueBinding<bool>("GizmoXYZ","awaitingNext",false));
+        AddBinding(copyMode=new ValueBinding<int>("GizmoXYZ","copyMode",0));
+        AddBinding(repeatState=new ValueBinding<string>("GizmoXYZ","repeatState",""));
+        AddBinding(repeatLines=new ValueBinding<string>("GizmoXYZ","repeatLines",""));
         AddBinding(snapStep=new ValueBinding<float>("GizmoXYZ","snapStep",0));
         AddBinding(referenceAvailable=new ValueBinding<bool>("GizmoXYZ","referenceAvailable",false));
         AddBinding(pickingReference=new ValueBinding<bool>("GizmoXYZ","pickingReference",false));
@@ -77,6 +82,8 @@ public partial class GizmoUI : Game.UI.UISystemBase {
         Mod.ObserveMoveIt(activeTool);
         session.TickCopy();
         session.TickNextSelection();
+        copyMode.Update(session.CopyMode);
+        repeatState.Update(session.RepeatState);repeatLines.Update(session.RepeatLines());
         nextAvailable.Update(session.NextAvailable);confirmNext.Update(session.ConfirmNext);awaitingNext.Update(session.AwaitingNext);snapStep.Update((float)session.SnapStep);
         // Raw registered chords also work when another mod claims an overlapping action.
         if(!session.Held&&MoveItInterop.Active(activeTool)&&Application.isFocused&&!InputManager.instance.hasInputFieldFocus&&!InputManager.instance.overlayActive){

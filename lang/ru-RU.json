@@ -110,5 +110,7 @@
   "GizmoXYZ.Workflow.SnapTip": "Шаг перемещения по оси · Нажмите для изменения",
   "GizmoXYZ.Workflow.SnapFree": "Свободно",
   "GizmoXYZ.Workflow.NextTip": "Подтвердить и выбрать другой объект",
-  "GizmoXYZ.Workflow.ConfirmMode": "Переключить действие после подтверждения"
+  "GizmoXYZ.Workflow.ConfirmMode": "Переключить действие после подтверждения",
+  "Options.OPTION[GizmoXYZ.GizmoXYZ.Mod.Settings.Language]": "Язык мода",
+  "GizmoXYZ.gameLanguage": "Язык игры"
 }

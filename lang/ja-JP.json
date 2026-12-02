@@ -110,5 +110,7 @@
   "GizmoXYZ.Workflow.SnapTip": "軸移動の間隔 · クリックで変更",
   "GizmoXYZ.Workflow.SnapFree": "自由",
   "GizmoXYZ.Workflow.NextTip": "確定して別のオブジェクトを選択",
-  "GizmoXYZ.Workflow.ConfirmMode": "確定後の動作を切り替え"
+  "GizmoXYZ.Workflow.ConfirmMode": "確定後の動作を切り替え",
+  "Options.OPTION[GizmoXYZ.GizmoXYZ.Mod.Settings.Language]": "MOD の言語",
+  "GizmoXYZ.gameLanguage": "ゲームの言語に合わせる"
 }

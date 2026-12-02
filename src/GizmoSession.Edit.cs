@@ -38,6 +38,10 @@ public partial class GizmoSession {
         if(TryMoveIt(false))return;
         if(BeginEditorSubObject())return;
         var tools=World.GetOrCreateSystemManaged<ToolSystem>();var entity=tools.selected;
+        BeginSelectedEdit(entity);
+    }
+    private void BeginSelectedEdit(Entity entity){
+        var tools=World.GetOrCreateSystemManaged<ToolSystem>();
         if(!CanEdit(entity)){Diagnostics.Event("edit.rejected",$"entity={entity}; standalone static prop/tree required");return;}
         if(EntityManager.HasComponent<Game.Buildings.Building>(entity)){BeginNativeSelection(entity,false);return;}
         Release("begin selected edit");

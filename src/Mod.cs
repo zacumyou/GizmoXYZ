@@ -14,7 +14,7 @@ using UnityEngine.InputSystem;
 
 namespace GizmoXYZ {
 public sealed partial class Mod : IMod {
-    internal const string Version = "0.6.27";
+    internal const string Version = "0.6.29";
     internal static Settings Options;
     internal static bool Ready;
     internal static Game.Input.ProxyAction HoldAction;
@@ -22,7 +22,6 @@ public sealed partial class Mod : IMod {
     private static bool hookSeen;
     private object harmony;
     private Type harmonyType;
-    private Locale en, ko;
     private static bool MoveItInputPrefix(ToolBaseSystem __instance,JobHandle __0,ref JobHandle __result){
         if(!Ready||!MoveItInterop.Available(__instance)||!UnityEngine.Application.isFocused||Game.Input.InputManager.instance.hasInputFieldFocus||Game.Input.InputManager.instance.overlayActive)return true;
         var session=__instance.World.GetOrCreateSystemManaged<GizmoSession>();
@@ -50,9 +49,7 @@ public sealed partial class Mod : IMod {
             AssetDatabase.global.LoadSettings("GizmoXYZ", Options, new Settings(this));
             Options.RegisterKeyBindings(); Options.RegisterInOptionsUI();
             HoldAction = Options.GetAction("Hold");
-            en = new Locale(Options, false); ko = new Locale(Options, true);
-            GameManager.instance.localizationManager.AddSource("en-US", en);
-            GameManager.instance.localizationManager.AddSource("ko-KR", ko);
+            ModLanguages.Register();
             var assembly = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == "0Harmony");
             if (assembly == null) {
                 if (!GameManager.instance.modManager.TryGetExecutableAsset(this, out var asset) || string.IsNullOrEmpty(asset.path))
@@ -125,8 +122,7 @@ public sealed partial class Mod : IMod {
         harmonyType?.GetMethod("UnpatchAll")?.Invoke(harmony, new object[] { "zacum.GizmoXYZ" });
         harmony = null;
         Options?.UnregisterInOptionsUI();
-        if (en != null) GameManager.instance.localizationManager.RemoveSource("en-US", en);
-        if (ko != null) GameManager.instance.localizationManager.RemoveSource("ko-KR", ko);
+        ModLanguages.Unregister();
         Options = null; Diagnostics.Stop();
     }
 }

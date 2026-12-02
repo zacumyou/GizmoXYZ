@@ -1,3 +1,11 @@
+# 0.6.29
+
+- Choose from 23 languages in Gizmo XYZ settings, or follow your game language.
+- Press Ctrl+T to edit, then switch to copying right on the toolbar. Set a spacing and copy count to place a row of objects with a preview.
+
+- Gizmo XYZ 설정에서 23개 언어 중 하나를 고르거나 게임 언어를 그대로 사용할 수 있습니다.
+- Ctrl+T로 편집하다가 도구 모음에서 바로 복제로 전환할 수 있습니다. 간격과 개수를 정하면 미리보기를 보면서 여러 개를 한 줄로 배치할 수 있습니다.
+
 # 0.6.27
 
 - Fixed Gizmo not starting after the latest game update, including in the editor.
@@ -17,4 +25,3 @@
 - 편집한 높이 유지와 겹친 소품이 사라지는 문제를 개선했습니다.
 - Move It 선택 대상을 편집·복제하고, 활성화할 때 발생하던 오류를 수정했습니다.
 - Concrete Shapes와 Stair Builder의 선택 대상을 이동·복제할 수 있습니다.
-

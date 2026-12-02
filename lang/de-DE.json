@@ -110,5 +110,7 @@
   "GizmoXYZ.Workflow.SnapTip": "Schrittweite entlang der Achse · Zum Ändern klicken",
   "GizmoXYZ.Workflow.SnapFree": "Frei",
   "GizmoXYZ.Workflow.NextTip": "Bestätigen und anderes Objekt auswählen",
-  "GizmoXYZ.Workflow.ConfirmMode": "Aktion nach dem Bestätigen wechseln"
+  "GizmoXYZ.Workflow.ConfirmMode": "Aktion nach dem Bestätigen wechseln",
+  "Options.OPTION[GizmoXYZ.GizmoXYZ.Mod.Settings.Language]": "Mod-Sprache",
+  "GizmoXYZ.gameLanguage": "Spielsprache verwenden"
 }

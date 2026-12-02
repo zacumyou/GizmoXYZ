@@ -110,5 +110,7 @@
   "GizmoXYZ.Workflow.SnapTip": "轴向移动步长 · 点击更改",
   "GizmoXYZ.Workflow.SnapFree": "自由",
   "GizmoXYZ.Workflow.NextTip": "确认并选择其他物体",
-  "GizmoXYZ.Workflow.ConfirmMode": "切换确认后的操作"
+  "GizmoXYZ.Workflow.ConfirmMode": "切换确认后的操作",
+  "Options.OPTION[GizmoXYZ.GizmoXYZ.Mod.Settings.Language]": "模组语言",
+  "GizmoXYZ.gameLanguage": "跟随游戏语言"
 }

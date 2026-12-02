@@ -110,5 +110,7 @@
   "GizmoXYZ.Workflow.SnapTip": "Passo di spostamento lungo l’asse · Clic per cambiare",
   "GizmoXYZ.Workflow.SnapFree": "Libero",
   "GizmoXYZ.Workflow.NextTip": "Conferma e seleziona un altro oggetto",
-  "GizmoXYZ.Workflow.ConfirmMode": "Cambia modalità dopo la conferma"
+  "GizmoXYZ.Workflow.ConfirmMode": "Cambia modalità dopo la conferma",
+  "Options.OPTION[GizmoXYZ.GizmoXYZ.Mod.Settings.Language]": "Lingua della mod",
+  "GizmoXYZ.gameLanguage": "Lingua del gioco"
 }

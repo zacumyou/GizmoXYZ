@@ -5,6 +5,7 @@ using Colossal.IO.AssetDatabase;
 using Game.Input;
 using Game.Modding;
 using Game.Settings;
+using Game.UI.Widgets;
 
 namespace GizmoXYZ {
 [FileLocation("GizmoXYZ")]
@@ -49,12 +50,25 @@ public sealed class Settings : ModSetting {
     public bool DiagnosticDetail { get; set; } = true;
     [SettingsUISection("General")]
     public string EventLog => Diagnostics.PathName ?? "Logs/GizmoXYZ";
-    public override void SetDefaults() { DiagnosticDetail = true; LastLocal=true; }
+    private string language = "auto";
+    [SettingsUISection("General"), SettingsUIDropdown(typeof(Settings), nameof(GetLanguages))]
+    public string Language {
+        get => language;
+        set {
+            if (language == value) return;
+            language = value;
+            if (ReferenceEquals(Mod.Options, this)) ModLanguages.Refresh();
+        }
+    }
+    public DropdownItem<string>[] GetLanguages() => ModLanguages.Choices();
+    public override void SetDefaults() { DiagnosticDetail = true; LastLocal=true; Language="auto"; }
 }
 internal sealed class Locale : IDictionarySource {
     private readonly Settings s; private readonly bool ko;
     internal Locale(Settings settings, bool korean) { s = settings; ko = korean; }
     public IEnumerable<KeyValuePair<string, string>> ReadEntries(IList<IDictionaryEntryError> errors, Dictionary<string, int> indexCounts) => new Dictionary<string, string> {
+        [s.GetOptionLabelLocaleID(nameof(Settings.Language))] = ko ? "모드 언어" : "Mod language",
+        ["GizmoXYZ.gameLanguage"] = ko ? "게임 언어 따르기" : "Game language",
         [s.GetBindingKeyLocaleID("EditPanel")] = ko?"선택 창에서 기즈모 편집":"Edit selection and close panel",
         [s.GetOptionLabelLocaleID(nameof(Settings.EditPanelKey))] = ko?"선택 창에서 기즈모 편집":"Edit selection and close panel",
         [s.GetOptionDescLocaleID(nameof(Settings.EditPanelKey))] = "Ctrl + T",
